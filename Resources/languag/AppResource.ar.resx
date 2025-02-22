@@ -1,0 +1,375 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Balance" xml:space="preserve">
+    <value>رصيد المحفضة</value>
+  </data>
+  <data name="btnBackup" xml:space="preserve">
+    <value>نسخ احتياطي للبيانات</value>
+  </data>
+  <data name="btnRestor" xml:space="preserve">
+    <value>استعادة وتحميل البيانات</value>
+  </data>
+  <data name="Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>تعديل عناصر المصروفات</value>
+  </data>
+  <data name="3Hours" xml:space="preserve">
+    <value>3 ساعات</value>
+  </data>
+  <data name="Languag" xml:space="preserve">
+    <value>اللغة</value>
+  </data>
+  <data name="lblBackup" xml:space="preserve">
+    <value>نسخ احتياطي واستعادة بياناتك</value>
+  </data>
+  <data name="lblBalance" xml:space="preserve">
+    <value>رصيد المحفظة : الراتب او الرصيد المخصص للإنفاق الشهري</value>
+  </data>
+  <data name="lblName" xml:space="preserve">
+    <value>تعديل الاسم</value>
+  </data>
+  <data name="lblNoyify" xml:space="preserve">
+    <value>ارسال اشعار للتذكير بتسجيل المصروفات كل</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>الوضع</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="RecNotify" xml:space="preserve">
+    <value>تلقي الاشعارات</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="SaveNotify" xml:space="preserve">
+    <value>حفظ اعدادات الاشعارات</value>
+  </data>
+  <data name="6Hours" xml:space="preserve">
+    <value>6 ساعات</value>
+  </data>
+  <data name="12Hours" xml:space="preserve">
+    <value>12 ساعة</value>
+  </data>
+  <data name="lblHomeHello" xml:space="preserve">
+    <value>مرحبا</value>
+  </data>
+  <data name="lblHomeWelcome" xml:space="preserve">
+    <value>هيا, سجل مصروفاتك ولا تنس التسجيل اليومي!</value>
+  </data>
+  <data name="lblExpToday" xml:space="preserve">
+    <value>مصروفات اليوم</value>
+  </data>
+  <data name="lblExpMonth" xml:space="preserve">
+    <value>مصروفات الشهر</value>
+  </data>
+  <data name="lblExpRecent" xml:space="preserve">
+    <value>المصروفات الأخيرة</value>
+  </data>
+  <data name="EmptyCollection" xml:space="preserve">
+    <value>لم تنفق أي مال اليوم ؟ لا تنس أن تسجل مصروفاتك</value>
+  </data>
+  <data name="homeTitle" xml:space="preserve">
+    <value>الصفحة الرئيسية</value>
+  </data>
+  <data name="SettingTitle" xml:space="preserve">
+    <value>اعدادات التطبيق</value>
+  </data>
+  <data name="lblStatisYearly" xml:space="preserve">
+    <value>مصروفات سنة</value>
+  </data>
+  <data name="lblStatisTotal" xml:space="preserve">
+    <value>الاجمالي  :</value>
+  </data>
+  <data name="statisticTitle" xml:space="preserve">
+    <value>الاحصائيات</value>
+  </data>
+  <data name="btnDetails" xml:space="preserve">
+    <value> عرض التفاصيل </value>
+  </data>
+  <data name="lblShellStatestic" xml:space="preserve">
+    <value>الاحصائيات</value>
+  </data>
+  <data name="lblShellHome" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="lblShellSetting" xml:space="preserve">
+    <value>الاعدادات</value>
+  </data>
+  <data name="lblAddItem" xml:space="preserve">
+    <value>اضافة عنصر جديد</value>
+  </data>
+  <data name="btnAdd" xml:space="preserve">
+    <value>اضافة</value>
+  </data>
+  <data name="btnCancel" xml:space="preserve">
+    <value>الغاء</value>
+  </data>
+  <data name="btnEditicon" xml:space="preserve">
+    <value>تعديل الايقونة</value>
+  </data>
+  <data name="btnEditColor" xml:space="preserve">
+    <value>تعديل اللون</value>
+  </data>
+  <data name="lblExpenseType" xml:space="preserve">
+    <value>نوع المصروف</value>
+  </data>
+  <data name="lblAmountSpent" xml:space="preserve">
+    <value>المبلغ المصروف</value>
+  </data>
+  <data name="lblNote" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="lblDescription" xml:space="preserve">
+    <value>يستخدم هذا الوصف لتسهيل البحث في مصروفاتك</value>
+  </data>
+  <data name="lblNoItems" xml:space="preserve">
+    <value>لا يوجد عناصر للمصروفات</value>
+  </data>
+  <data name="lblDetails" xml:space="preserve">
+    <value>تفاصيل الشهر</value>
+  </data>
+  <data name="lblItem" xml:space="preserve">
+    <value>المصروف</value>
+  </data>
+  <data name="lblCatigory" xml:space="preserve">
+    <value>الصنف</value>
+  </data>
+  <data name="lblPrix" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="lblDeleteMsg" xml:space="preserve">
+    <value>هل تريد حذف هذا العنصر</value>
+  </data>
+  <data name="lblYes" xml:space="preserve">
+    <value>نعم</value>
+  </data>
+  <data name="lblNo" xml:space="preserve">
+    <value>لا</value>
+  </data>
+  <data name="lblDelete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="lblEdit" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="lblAction" xml:space="preserve">
+    <value>اختر الإجراء</value>
+  </data>
+  <data name="lblreminder" xml:space="preserve">
+    <value>تذكير</value>
+  </data>
+  <data name="msgreminder" xml:space="preserve">
+    <value>لا تنس تسجبل مصروفات اليوم</value>
+  </data>
+  <data name="Cur_DZD" xml:space="preserve">
+    <value>دينار جزائري</value>
+  </data>
+  <data name="Sym_DZD" xml:space="preserve">
+    <value>د.ج</value>
+  </data>
+  <data name="Cur_SAR" xml:space="preserve">
+    <value>الريال السعودي</value>
+  </data>
+  <data name="Cur_USD" xml:space="preserve">
+    <value>دولار أمريكي</value>
+  </data>
+  <data name="Cur_euro" xml:space="preserve">
+    <value>اليورو</value>
+  </data>
+  <data name="Cur_GBP" xml:space="preserve">
+    <value>الجنيه الإسترليني</value>
+  </data>
+  <data name="Cur_JPY" xml:space="preserve">
+    <value>الين الياباني</value>
+  </data>
+  <data name="msg_Saved" xml:space="preserve">
+    <value>تم الحفظ</value>
+  </data>
+  <data name="msg_NotifyTime" xml:space="preserve">
+    <value>يجب عليك اختيار وقت التنبيه</value>
+  </data>
+  <data name="msg_BackUp1" xml:space="preserve">
+    <value>لم يتم اختيار مكان لحفظ نسخة من قاعدة البيانات</value>
+  </data>
+  <data name="msg_BackUp2" xml:space="preserve">
+    <value>تم انشاء نسخة من قاعدة البيانات</value>
+  </data>
+  <data name="Msg_BackUp3" xml:space="preserve">
+    <value>خطأ في انشاء نسخة من قاعدة البيانات</value>
+  </data>
+  <data name="msg_Restor1" xml:space="preserve">
+    <value>لم يتم العثور على قاعدة البيانات الاحتياطية</value>
+  </data>
+  <data name="msg_Restor2" xml:space="preserve">
+    <value>تمت استعادة قاعدة البيانات بنجاح</value>
+  </data>
+  <data name="msg_Restore3" xml:space="preserve">
+    <value>فشلت عملية استعادة قاعدة البيانات</value>
+  </data>
+  <data name="msg_Restor4" xml:space="preserve">
+    <value>بنية قاعدة البيانات مختلفة</value>
+  </data>
+  <data name="msg_Restor5" xml:space="preserve">
+    <value>حدث خطأ أثناء استعادة قاعدة البيانات</value>
+  </data>
+  <data name="lblDeleteSecces" xml:space="preserve">
+    <value>تم الحذف بنجاح</value>
+  </data>
+  <data name="lblDeleteBack" xml:space="preserve">
+    <value>تم التراجع عن الحذف</value>
+  </data>
+  <data name="btnBack" xml:space="preserve">
+    <value>تراجع</value>
+  </data>
+  <data name="btnSave" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="msg_error1" xml:space="preserve">
+    <value>يجب اختيار الفئة</value>
+  </data>
+  <data name="msg_error2" xml:space="preserve">
+    <value>يجب إدخال المبلغ</value>
+  </data>
+  <data name="msg_error3" xml:space="preserve">
+    <value>يجب إدخال المبلغ بشكل صحيح</value>
+  </data>
+  <data name="msg_error4" xml:space="preserve">
+    <value>يجب ادخال عنوان الصنف أولا</value>
+  </data>
+  <data name="lbl_ItemEdit" xml:space="preserve">
+    <value>تعديل العنصر</value>
+  </data>
+  <data name="lbl_NoDetails" xml:space="preserve">
+    <value>بدون تفاصيل</value>
+  </data>
+  <data name="msg_Text_Length" xml:space="preserve">
+    <value>يجب أن لا تتجاوز النص 12 حرفا</value>
+  </data>
+</root>
