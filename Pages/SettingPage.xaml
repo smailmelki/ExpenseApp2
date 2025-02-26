@@ -13,54 +13,54 @@
                     Padding="15"
                     Margin="10">
                 <Grid RowDefinitions="*,*" ColumnDefinitions="3*,*,*,*,*">
-                    <Label Grid.Column="0" Grid.Row="0" Text="{x:Static lang:AppResource.Languag}" VerticalTextAlignment="Center"/>
+                    <Label Grid.Column="0" Grid.Row="0" Text="{x:Static lang:AppResource.Languag}" VerticalTextAlignment="Center" FontSize="Body"/>
                     <Border Grid.Column="1" Grid.Row="0" Grid.ColumnSpan="2">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="20,20,20,20" />
                         </Border.StrokeShape>
-                        <Button x:Name="btnAr" Text="عربي" CornerRadius="0" BorderWidth="0" 
+                        <Button x:Name="btnAr" Text="عربي" CornerRadius="0" BorderWidth="0"  FontSize="Body"
                                     Padding="0" BackgroundColor="Orange" Clicked="btnAr_Clicked"/>
                     </Border>
                     <Border Grid.Column="3" Grid.Row="0" Grid.ColumnSpan="2">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="20,20,20,20" />
                         </Border.StrokeShape>
-                        <Button x:Name="btnEn" Text="english" CornerRadius="0" BorderWidth="0" 
+                        <Button x:Name="btnEn" Text="english" CornerRadius="0" BorderWidth="0"  FontSize="Body"
                                     Padding="0" BackgroundColor="Transparent" Clicked="btnEn_Clicked"/>
                     </Border>
-                    <Label Grid.Column="0" Grid.Row="1" VerticalTextAlignment="Center" Text="{x:Static lang:AppResource.Mode}"/>
-                    <Label Grid.Column="1" Grid.Row="1" Text="{x:Static lang:AppResource.Light}" VerticalTextAlignment="Center" HorizontalOptions="Center"/>
+                    <Label Grid.Column="0" Grid.Row="1" VerticalTextAlignment="Center" Text="{x:Static lang:AppResource.Mode}"  FontSize="Body"/>
+                    <Label Grid.Column="1" Grid.Row="1" Text="{x:Static lang:AppResource.Light}" VerticalTextAlignment="Center" HorizontalOptions="Center" FontSize="Body"/>
                     <Switch Grid.Column="2" Grid.Row="1" Grid.ColumnSpan="2" x:Name="SwMode" Toggled="SwitchMode_Toggled"  HorizontalOptions="Center"/>
-                    <Label Grid.Column="4" Grid.Row="1" Text="{x:Static lang:AppResource.Dark}" VerticalTextAlignment="Center" HorizontalOptions="Center"/>
+                    <Label Grid.Column="4" Grid.Row="1" Text="{x:Static lang:AppResource.Dark}" VerticalTextAlignment="Center" HorizontalOptions="Center" FontSize="Body"/>
                 </Grid>
             </Border>
             <Border StrokeShape="RoundRectangle 20,20,20,20"
                     Padding="15"
                     Margin="10">
                 <VerticalStackLayout Spacing="5">
-                    <Label Text="{x:Static lang:AppResource.lblName}" HorizontalOptions="Center"/>
-                    <Entry x:Name="txtName" Placeholder="{x:Static lang:AppResource.Name}" HorizontalTextAlignment="Center"/>
-                    <Button x:Name="btnName" Text="{x:Static lang:AppResource.Save}" Clicked="btnName_Clicked" WidthRequest="170"/>
+                    <Label Text="{x:Static lang:AppResource.lblName}" HorizontalOptions="Center" FontSize="Body"/>
+                    <Entry x:Name="txtName" Placeholder="{x:Static lang:AppResource.Name}" HorizontalTextAlignment="Center" FontSize="Body"/>
+                    <Button x:Name="btnName" Text="{x:Static lang:AppResource.Save}" Clicked="btnName_Clicked" WidthRequest="170" FontSize="Body"/>
                 </VerticalStackLayout>
             </Border>
             <Border StrokeShape="RoundRectangle 20,20,20,20"
                     Padding="15"
                     Margin="10">
-                <Grid RowDefinitions="*,*,*,*" ColumnDefinitions="2*,1.5*,*" RowSpacing="5" ColumnSpacing="5">
-                    <Label Grid.Column="0" Grid.Row="0" Text="{x:Static lang:AppResource.Balance}" VerticalOptions="Center"/>
+                <Grid RowDefinitions="*,*,*,*" ColumnDefinitions="2*,3*,*" RowSpacing="5" ColumnSpacing="5">
+                    <Label Grid.Column="0" Grid.Row="0" Text="{x:Static lang:AppResource.Balance}" VerticalOptions="Center" FontSize="Body"/>
                     <Entry Grid.Column="1" Grid.Row="0" x:Name="txtAmount" Placeholder="0.00" Keyboard="Numeric" 
-                           MinimumWidthRequest="120" HorizontalOptions="StartAndExpand" HorizontalTextAlignment="Center"/>                    
-                    <Label Grid.Column="2" Grid.Row="0" x:Name="lblCaruncy2" Text="دج"                            
-                           FontSize="16" VerticalOptions="Center" HorizontalTextAlignment="Center"/>
-                    
-                    <Label Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" Text="{x:Static lang:AppResource.lblBalance}"/>
-                    
-                    <Label Grid.Column="0" Grid.Row="2" Text="{x:Static lang:AppResource.Currency}" VerticalOptions="Center"/>
+                           HorizontalTextAlignment="Center" FontSize="Body"/>
+                    <Label Grid.Column="2" Grid.Row="0" x:Name="lblCaruncy2" Text="دج" FontSize="Body"                         
+                           VerticalOptions="Center" HorizontalTextAlignment="Center"/>
+
+                    <Label Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" Text="{x:Static lang:AppResource.lblBalance}" FontSize="Default"/>
+
+                    <Label Grid.Column="0" Grid.Row="2" Text="{x:Static lang:AppResource.Currency}" VerticalOptions="Center"  FontSize="Body"/>
                     <Picker Grid.Column="1" Grid.Row="2"
                             x:Name="CurrencyPicker"
                             VerticalOptions="Center"
                             HorizontalTextAlignment="Center"
-                            WidthRequest="120"
+                             FontSize="Body"
                             SelectedIndexChanged="OnCurrencySelected">
                         <Picker.ItemDisplayBinding>
                             <Binding Path="Name" />
@@ -69,11 +69,11 @@
                     <Label Grid.Column="2" Grid.Row="2"
                             x:Name="lblCaruncy" 
                             Text="دج" 
-                            FontSize="16"
-                           VerticalOptions="Center"
+                            FontSize="Body"
+                            VerticalOptions="Center"
                             HorizontalTextAlignment="Center" />
-                    
-                    <Button x:Name="btnAmount" Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="3"
+
+                    <Button x:Name="btnAmount" Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="3" FontSize="Body"
                             Text="{x:Static lang:AppResource.Save}" WidthRequest="170" Clicked="btnAmount_ClickedAsync"/>
                 </Grid>
             </Border>
@@ -81,26 +81,28 @@
                     StrokeShape="RoundRectangle 20,20,20,20"
                      Padding="15"
                      Margin="10">
-                <Button x:Name="btnItems" Text="{x:Static lang:AppResource.Edit}" Clicked="btnItems_Clicked" WidthRequest="170" MinimumHeightRequest="40" HeightRequest="40" FontSize="12" Padding="0"/>
+                <Button x:Name="btnItems" Text="{x:Static lang:AppResource.Edit}" Clicked="btnItems_Clicked" 
+                        WidthRequest="170" MinimumHeightRequest="40" HeightRequest="40"  FontSize="Default" Padding="0"/>
             </Border>
             
             <Border StrokeShape="RoundRectangle 20,20,20,20"
                      Padding="15"
                      Margin="10">
                 <Grid RowDefinitions="*,*,*,*" ColumnDefinitions="*,*,*" RowSpacing="5" ColumnSpacing="5">
-                    <Label Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="2" Text="{x:Static lang:AppResource.RecNotify}" VerticalTextAlignment="Center" HorizontalTextAlignment="Center"/>
+                    <Label Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="2" Text="{x:Static lang:AppResource.RecNotify}" 
+                           VerticalTextAlignment="Center" HorizontalTextAlignment="Center" FontSize="Body"/>
                     <Switch Grid.Column="2" Grid.Row="0" HorizontalOptions="Start"  x:Name="SwNotify" Toggled="SwNotify_Toggled"/>
 
                     <Label Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" Text="{x:Static lang:AppResource.lblNoyify}" FontSize="Body"/>
 
                     <myTools:MyButton Grid.Column="0" Grid.Row="2" x:Name="btn3" WidthRequest="90" Text="{x:Static lang:AppResource._3Hours}" BackgroundColor="Gray" 
-                                BorderColor="DarkGray" BorderWidth="3" CornerRadius="0" Clicked="Button_Clicked" IsEnabled="False" tag="3" Margin="10"/>
+                                BorderColor="DarkGray" BorderWidth="3" CornerRadius="0" Clicked="Button_Clicked" IsEnabled="False" tag="3" Margin="10" FontSize="Body"/>
                     <myTools:MyButton Grid.Column="1" Grid.Row="2" x:Name="btn6" WidthRequest="90" Text="{x:Static lang:AppResource._6Hours}" BackgroundColor="Gray" 
-                                BorderColor="DarkGray" BorderWidth="3" CornerRadius="0" Clicked="Button_Clicked" IsEnabled="False" tag="6" Margin="10"/>
+                                BorderColor="DarkGray" BorderWidth="3" CornerRadius="0" Clicked="Button_Clicked" IsEnabled="False" tag="6" Margin="10" FontSize="Body"/>
                     <myTools:MyButton Grid.Column="2" Grid.Row="2" x:Name="btn12" WidthRequest="90" Text="{x:Static lang:AppResource._12Hours}" BackgroundColor="Gray" 
-                                BorderColor="DarkGray" BorderWidth="3" CornerRadius="0" Clicked="Button_Clicked" IsEnabled="False" tag="12" Margin="10"/>
+                                BorderColor="DarkGray" BorderWidth="3" CornerRadius="0" Clicked="Button_Clicked" IsEnabled="False" tag="12" Margin="10" FontSize="Body"/>
 
-                    <Button  Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="3" WidthRequest="170"
+                    <Button  Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="3" WidthRequest="170" FontSize="Default"
                              x:Name="btnNotify" Text="{x:Static lang:AppResource.SaveNotify}" Clicked="btnNotify_ClickedAsync"/>
                 </Grid>
             </Border>
@@ -110,8 +112,8 @@
                 <VerticalStackLayout>
                     <Label Text="{x:Static lang:AppResource.lblBackup} " Padding="0,0,0,10"/>
                     <HorizontalStackLayout HorizontalOptions="Center" Spacing="20">
-                        <Button x:Name="btnBackUp" Text="{x:Static lang:AppResource.btnBackup}" Clicked="btnBackUp_Clicked" CornerRadius="20"/>
-                        <Button x:Name="btnRestor" Text="{x:Static lang:AppResource.btnRestor}" Clicked="btnRestor_Clicked" CornerRadius="20"/>
+                        <Button x:Name="btnBackUp" Text="{x:Static lang:AppResource.btnBackup}" Clicked="btnBackUp_Clicked" CornerRadius="20" FontSize="Default"/>
+                        <Button x:Name="btnRestor" Text="{x:Static lang:AppResource.btnRestor}" Clicked="btnRestor_Clicked" CornerRadius="20" FontSize="Default"/>
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
                 
@@ -119,9 +121,9 @@
             <Border StrokeShape="RoundRectangle 20,20,20,20"
                      Padding="15"
                      Margin="10">
-                <VerticalStackLayout>                    
-                    <Label Text="** Developed by Smail Melki **" HorizontalOptions="Center"/>
-                    <Label Text="** version 1.2.3 **" HorizontalOptions="Center"/>
+                <VerticalStackLayout>
+                    <Label Text="** Developed by Smail Melki **" HorizontalOptions="Center"  FontSize="Caption"/>
+                    <Label Text="** version 1.2.3 **" HorizontalOptions="Center"  FontSize="Caption"/>
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>

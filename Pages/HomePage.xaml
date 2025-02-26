@@ -13,23 +13,23 @@
               ColumnSpacing="10"
               RowSpacing="10">
             <VerticalStackLayout Grid.Column="0" Grid.Row="0">
-                <Label Text="{x:Static lang:AppResource.lblHomeHello}"/>
+                <Label Text="{x:Static lang:AppResource.lblHomeHello}"  FontSize="Body"/>
                 <Label x:Name="lblname" Text="Smail" FontSize="Title"/>
                 <Label Text="{Binding CurrentDate}" FontSize="Title" Padding="0,10"/>
-                <Label Text="{x:Static lang:AppResource.lblHomeWelcome}" FontSize="16"/>
+                <Label Text="{x:Static lang:AppResource.lblHomeWelcome}"  FontSize="Body"/>
             </VerticalStackLayout>
             <Border Grid.Column="0" Grid.Row="1" Padding="10" StrokeShape="RoundRectangle 10,10,10,10"
                     Stroke="Gray">
                 <VerticalStackLayout Spacing="5">
-                    <Label Text="{x:Static lang:AppResource.lblExpToday}" FontSize="18" HorizontalOptions="Center"/>
-                    <Label x:Name="AmountDay" FontSize="20" HorizontalOptions="Center"/>
+                    <Label Text="{x:Static lang:AppResource.lblExpToday}" FontSize="Large" HorizontalOptions="Center"/>
+                    <Label x:Name="AmountDay" FontSize="Large" HorizontalOptions="Center"/>
                 </VerticalStackLayout>
             </Border>
             <Border Grid.Column="1" Grid.Row="1" x:Name="brdrMonth" Padding="10" StrokeShape="RoundRectangle 10,10,10,10"
                     Stroke="Gray">
                 <VerticalStackLayout Spacing="5">
-                    <Label Text="{x:Static lang:AppResource.lblExpMonth}" FontSize="18" HorizontalOptions="Center"/>
-                    <Label x:Name="AmountMonth" FontSize="20" HorizontalOptions="Center"/>
+                    <Label Text="{x:Static lang:AppResource.lblExpMonth}" FontSize="Large" HorizontalOptions="Center"/>
+                    <Label x:Name="AmountMonth" FontSize="Large" HorizontalOptions="Center"/>
                 </VerticalStackLayout>
             </Border>
             <Label Grid.Column="0" Grid.Row="2" Text="{x:Static lang:AppResource.lblExpRecent}"
@@ -60,7 +60,7 @@
                             <!-- المحتوى الرئيسي للعنصر -->
                             <Grid ColumnDefinitions="3*,2*" RowDefinitions="*,*" Padding="10,5">
                                 <Label Grid.Column="0" Grid.Row="0" Text="{Binding Title}" FontSize="Large"/>
-                                <Label Grid.Column="0" Grid.Row="1" Text="{Binding Date}"/>
+                                <Label Grid.Column="0" Grid.Row="1" Text="{Binding Date}"  FontSize="Small"/>
                                 <Label Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Text="{Binding Amount}" FontSize="Large" VerticalOptions="Center"/>
                             </Grid>
                         </SwipeView>

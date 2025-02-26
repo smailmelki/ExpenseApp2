@@ -20,8 +20,8 @@
                     <toolkit:Expander>
                         <toolkit:Expander.Header>
                             <Grid ColumnDefinitions="*,*" RowDefinitions="40" BackgroundColor="Transparent">
-                                <Label Grid.Column="0" Text="{Binding MonthName,StringFormat='{0}'}" FontSize="20"/>
-                                <Label Grid.Column="1" Text="{Binding TotalAmount}" FontSize="20" />
+                                <Label Grid.Column="0" Text="{Binding MonthName,StringFormat='{0}'}" FontSize="Large"/>
+                                <Label Grid.Column="1" Text="{Binding TotalAmount}" FontSize="Large" />
                             </Grid>
                         </toolkit:Expander.Header>
 
@@ -46,8 +46,8 @@
                                             <DataTemplate>
                                                 <ContentView Margin="1" Padding="1">
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="25">
-                                                        <Label Grid.Column="0" Text="{Binding Title}" MinimumWidthRequest="200" HorizontalOptions="Fill"/>
-                                                        <Label Grid.Column="1" Text="{Binding Amount}" MinimumWidthRequest="100" HorizontalOptions="Fill"/>
+                                                        <Label Grid.Column="0" Text="{Binding Title}" MinimumWidthRequest="200" HorizontalOptions="Fill" FontSize="Header"/>
+                                                        <Label Grid.Column="1" Text="{Binding Amount}" MinimumWidthRequest="100" HorizontalOptions="Fill" FontSize="Header"/>
                                                     </Grid>
                                                 </ContentView>
                                             </DataTemplate>
@@ -55,7 +55,8 @@
                                         <CollectionView.Footer>
                                             <HorizontalStackLayout>
                                                 <BoxView WidthRequest="135" BackgroundColor="Transparent"/>
-                                                <Button Text="{x:Static lang:AppResource.btnDetails}" Clicked="Button_Clicked"  HorizontalOptions="CenterAndExpand" BackgroundColor="Orange" Padding="0" Margin="0,8" MinimumHeightRequest="35" HeightRequest="35"/>
+                                                <Button Text="{x:Static lang:AppResource.btnDetails}" Clicked="Button_Clicked" BackgroundColor="Orange" 
+                                                        Padding="0" Margin="0,8" MinimumHeightRequest="35" HeightRequest="35" FontSize="Header"/>
                                             </HorizontalStackLayout>
                                         </CollectionView.Footer>
                                     </CollectionView>
