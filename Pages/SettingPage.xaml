@@ -110,7 +110,7 @@
                      Padding="15"
                      Margin="10">
                 <VerticalStackLayout>
-                    <Label Text="{x:Static lang:AppResource.lblBackup} " Padding="0,0,0,10"/>
+                    <Label Text="{x:Static lang:AppResource.lblBackup} " Padding="0,0,0,10" FontSize="Body"/>
                     <HorizontalStackLayout HorizontalOptions="Center" Spacing="20">
                         <Button x:Name="btnBackUp" Text="{x:Static lang:AppResource.btnBackup}" Clicked="btnBackUp_Clicked" CornerRadius="20" FontSize="Default"/>
                         <Button x:Name="btnRestor" Text="{x:Static lang:AppResource.btnRestor}" Clicked="btnRestor_Clicked" CornerRadius="20" FontSize="Default"/>
