@@ -239,16 +239,29 @@ namespace ExpenseApp.Resources.languag {
                 return ResourceManager.GetString("Currency", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Looks up a localized string similar to Dark.
         /// </summary>
-        internal static string Dark {
-            get {
+        internal static string Dark
+        {
+            get
+            {
                 return ResourceManager.GetString("Dark", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Date.
+        /// </summary>
+        internal static string Date
+        {
+            get
+            {
+                return ResourceManager.GetString("Date", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Edit Category Items.
         /// </summary>
@@ -822,6 +835,17 @@ namespace ExpenseApp.Resources.languag {
         internal static string Sym_DZD {
             get {
                 return ResourceManager.GetString("Sym_DZD", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Time.
+        /// </summary>
+        internal static string Time
+        {
+            get
+            {
+                return ResourceManager.GetString("Time", resourceCulture);
             }
         }
     }

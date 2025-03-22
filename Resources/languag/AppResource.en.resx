@@ -372,4 +372,10 @@
   <data name="msg_Text_Length" xml:space="preserve">
     <value>Text must not exceed 12 characters.</value>
   </data>
+  <data name="Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
 </root>

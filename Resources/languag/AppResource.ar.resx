@@ -372,4 +372,10 @@
   <data name="msg_Text_Length" xml:space="preserve">
     <value>يجب أن لا تتجاوز النص 12 حرفا</value>
   </data>
+  <data name="Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
 </root>

@@ -14,6 +14,12 @@
             <Label Text="{x:Static lang:AppResource.lblStatisTotal}" FontSize="Medium" VerticalOptions="Center" HorizontalOptions="Center"/>
             <Label x:Name="lblYear" Text="0.00" FontSize="Medium" HorizontalOptions="Center" />
         </HorizontalStackLayout>
+        <GraphicsView x:Name="graphicsView"
+                      Margin="20,0"
+                      HeightRequest="0"
+                      Drawable="{Binding GridDrawable}">
+            
+        </GraphicsView>
         <CollectionView x:Name="CollectionItemView" Margin="15" EmptyView="No items to display">
             <CollectionView.ItemTemplate>
                 <DataTemplate>
@@ -55,7 +61,7 @@
                                         <CollectionView.Footer>
                                             <HorizontalStackLayout>
                                                 <BoxView WidthRequest="135" BackgroundColor="Transparent"/>
-                                                <Button Text="{x:Static lang:AppResource.btnDetails}" Clicked="Button_Clicked" BackgroundColor="Orange" 
+                                                <Button Text="{x:Static lang:AppResource.btnDetails}" Clicked="Button_Clicked" BackgroundColor="Orange"
                                                         Padding="0" Margin="0,8" MinimumHeightRequest="35" HeightRequest="35" FontSize="Header"/>
                                             </HorizontalStackLayout>
                                         </CollectionView.Footer>
