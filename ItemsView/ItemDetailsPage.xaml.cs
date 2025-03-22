@@ -13,6 +13,17 @@ public partial class ItemDetailsPage : ContentPage
     public ItemDetailsPage(MonthlySummary data)
     {
         InitializeComponent();
+        // ÷»ÿ « Ã«Â «·‰’ »‰«¡ ⁄·Ï «··€…
+        if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
+        {
+            CollectionDetails.FlowDirection=FlowDirection.RightToLeft;
+            gridDetails.FlowDirection = FlowDirection.RightToLeft;
+        }
+        else
+        {
+            CollectionDetails.FlowDirection=FlowDirection.LeftToRight;
+            gridDetails.FlowDirection = FlowDirection.LeftToRight;
+        }       
 
         if (data.Details?.Any() == true)
             _drawable = new ChartBareClass(data.Details);
@@ -42,11 +53,6 @@ public partial class ItemDetailsPage : ContentPage
 
         CollectionDetails.ItemsSource = groupedData;
         lblTotal.Text = $"{AppResource.lblStatisTotal} {data.TotalAmount}";
-
-        // ÷»ÿ « Ã«Â «·‰’ »‰«¡ ⁄·Ï «··€…
-        CollectionDetails.FlowDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft
-            ? FlowDirection.RightToLeft
-            : FlowDirection.LeftToRight;
     }
 }
 

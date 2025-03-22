@@ -6,7 +6,7 @@
              x:Class="ExpenseApp.ItemsView.ItemDetailsPage"
              Shell.TabBarIsVisible="False"
              Title="{x:Static lang:AppResource.lblDetails}">
-    <Grid RowDefinitions="50,180,*">
+    <Grid RowDefinitions="50,180,80,*,40">
 
         <Label Grid.Row="0"
               x:Name="lblMonth"
@@ -24,18 +24,15 @@
             </GraphicsView>
         </Border>
 
-        <CollectionView Grid.Row="2" x:Name="CollectionDetails" EmptyView="No items to display" Margin="10">
-
-            <CollectionView.Header>
-                <Grid ColumnDefinitions="*,*" RowDefinitions="auto,auto,1">
-                    <Label Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="3" Text="{x:Static lang:AppResource.lblDetails}" 
-                           HorizontalOptions="Center" FontSize="Title" FontAttributes="Bold" Margin="10"/>
-                    <Label Grid.Column="0" Grid.Row="1" Text="{x:Static lang:AppResource.Date}" FontAttributes="Bold" Margin="9"/>
-                    <Label Grid.Column="2" Grid.Row="1" Text="{x:Static lang:AppResource.lblPrix}" FontAttributes="Bold" Margin="9"/>
-                    <BoxView Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="3" Margin="0"/>
-                </Grid>
-            </CollectionView.Header>
-
+        <Grid x:Name="gridDetails" Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="auto,auto">
+            <Label Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="3" Text="{x:Static lang:AppResource.lblDetails}" 
+           HorizontalOptions="Center" FontSize="Title" FontAttributes="Bold" Margin="10"/>
+            <Label Grid.Column="0" Grid.Row="1" Text="{x:Static lang:AppResource.Date}" FontAttributes="Bold" Margin="9"/>
+            <Label Grid.Column="1" Grid.Row="1" Text="{x:Static lang:AppResource.lblPrix}" FontAttributes="Bold" Margin="9"/>
+        </Grid>
+        
+        <CollectionView Grid.Row="3" x:Name="CollectionDetails" EmptyView="No items to display" Margin="10">
+           
             <CollectionView.ItemsLayout>
                 <LinearItemsLayout Orientation="Vertical" ItemSpacing="2"/>
             </CollectionView.ItemsLayout>
@@ -45,10 +42,10 @@
                     <toolkit:Expander>
                         <toolkit:Expander.Header>
                             <ContentView Margin="1" Padding="1">
-                                <Grid ColumnDefinitions="*,*" RowDefinitions="30,1" Margin="0">
-                                    <Label Grid.Column="0" Grid.Row="0" Text="{Binding date , StringFormat='{0:dd MMMM HH:mm}'}" MinimumWidthRequest="100" HorizontalOptions="Fill"/>
-                                    <Label Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Text="{Binding Total}" MinimumWidthRequest="100" HorizontalOptions="Fill" VerticalOptions="Center"/>
-                                    <BoxView Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3"/>
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="1,30" Margin="0">
+                                    <BoxView Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="3"/>
+                                    <Label Grid.Column="0" Grid.Row="1" Text="{Binding date , StringFormat='{0:dd MMMM HH:mm}'}" MinimumWidthRequest="100" HorizontalOptions="Fill"/>
+                                    <Label Grid.Column="1" Grid.Row="1" Grid.RowSpan="2" Text="{Binding Total}" MinimumWidthRequest="100" HorizontalOptions="Fill" VerticalOptions="Center"/>
                                 </Grid>
                             </ContentView>
                         </toolkit:Expander.Header>
@@ -85,15 +82,18 @@
                    
                 </DataTemplate>
             </CollectionView.ItemTemplate>
-
             <CollectionView.Footer>
-                <Grid ColumnDefinitions="*" RowDefinitions="40,1">
-                    <Label Grid.Column="0" Grid.Row="0" x:Name="lblTotal" Text="{x:Static lang:AppResource.lblStatisTotal}" Margin="5"
-                               HorizontalOptions="Center" FontSize="Subtitle" FontAttributes="Bold"/>
-                    <BoxView Grid.Column="0" Grid.Row="1" WidthRequest="100"/>
+                <Grid ColumnDefinitions="*szxs" RowDefinitions="1" Margin="0">
+                    <BoxView Grid.Column="0" Grid.Row="0" />
                 </Grid>
             </CollectionView.Footer>
         </CollectionView>
 
+        <Grid Grid.Row="4" ColumnDefinitions="*" RowDefinitions="40,1">
+            <Label Grid.Column="0" Grid.Row="0" x:Name="lblTotal" Text="{x:Static lang:AppResource.lblStatisTotal}" Margin="5"
+                HorizontalOptions="Center" FontSize="Subtitle" FontAttributes="Bold"/>
+            <BoxView Grid.Column="0" Grid.Row="1" WidthRequest="100"/>
+        </Grid>
+        
     </Grid>
 </ContentPage>
