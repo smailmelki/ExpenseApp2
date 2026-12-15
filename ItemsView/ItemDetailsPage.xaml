@@ -83,7 +83,7 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
             <CollectionView.Footer>
-                <Grid ColumnDefinitions="*szxs" RowDefinitions="1" Margin="0">
+                <Grid ColumnDefinitions="*" RowDefinitions="1" Margin="0">
                     <BoxView Grid.Column="0" Grid.Row="0" />
                 </Grid>
             </CollectionView.Footer>
