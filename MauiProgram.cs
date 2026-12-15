@@ -4,8 +4,13 @@ using ExpenseApp.Models;
 using ExpenseApp.Pages;
 using Microsoft.Extensions.Logging;
 using Plugin.LocalNotification;
-using Plugin.LocalNotification.AndroidOption;
-using Plugin.LocalNotification.iOSOption;
+using Plugin.LocalNotification.Core.Models;
+#if ANDROID
+using Plugin.LocalNotification.Core.Models.AndroidOption;
+#endif
+#if IOS || MACCATALYST
+using Plugin.LocalNotification.Core.Models.AppleOption;
+#endif
 
 namespace ExpenseApp;
 
@@ -13,9 +18,7 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
-        DBContext db = new DBContext();
-        //db.Database.EnsureDeleted();
-        db.Database.EnsureCreated();
+        DatabaseInitializer.Initialize();
         Tools.Load();
         var builder = MauiApp.CreateBuilder();
 		builder
@@ -35,6 +38,7 @@ public static class MauiProgram
                          new(100)
                             {
                                 Title = "Hello",
+#if ANDROID
                                 Android =
                                 {
                                     LaunchAppWhenTapped = true,
@@ -43,18 +47,18 @@ public static class MauiProgram
                                         ResourceName = "i2"
                                     }
                                 },
+#endif
+#if IOS || MACCATALYST
                                 IOS =
                                 {
                                     Action = iOSActionType.Foreground
-                                },
-                                Windows =
-                                {
-                                    LaunchAppWhenTapped = true
                                 }
+#endif
                             },
                             new(101)
                             {
                                 Title = "Close",
+#if ANDROID
                                 Android =
                                 {
                                     PendingIntentFlags = AndroidPendingIntentFlags.CancelCurrent,
@@ -64,31 +68,34 @@ public static class MauiProgram
                                         ResourceName = "i3"
                                     }
                                 },
+#endif
+#if IOS || MACCATALYST
                                 IOS =
                                 {
                                     Action = iOSActionType.Destructive
-                                },
-                                Windows =
-                                {
-                                    LaunchAppWhenTapped = false
                                 }
+#endif
                             }
                      ]
              })
+#if ANDROID
              .AddAndroid(android =>
              {
-                 android.AddChannel(new NotificationChannelRequest
+                 android.AddChannel(new AndroidNotificationChannelRequest
                  {
                      Sound = "good_things_happen"
                  });
              })
+#endif
+#if IOS || MACCATALYST
              .AddiOS(iOS =>
              {
-             });
+             })
+#endif
+             ;
          });
 
 #if DEBUG
-        LocalNotificationCenter.LogLevel = LogLevel.Debug;
         builder.Logging.AddDebug();
 #endif
         builder.Services.AddTransient<SettingPage>();

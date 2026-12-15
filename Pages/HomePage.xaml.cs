@@ -1,6 +1,7 @@
-using CommunityToolkit.Maui.Alerts;
+Ôªøusing CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Core.Extensions;
+using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Maui.Views;
 using ExpenseApp.Classes;
 using ExpenseApp.ItemsView;
@@ -13,20 +14,18 @@ namespace ExpenseApp.Pages;
 
 public partial class HomePage : ContentPage
 {
-    DBContext db;
-    CultureInfo culture = CultureManeger.GetCultureInfo(Tools.MyCultureInfo);
-    double SumMonth;
-    double SumDay;
-    public string CurrentDate
-    {
-        get => DateTime.Now.ToString("MMMM yyyy", culture);
-    }
+    readonly CultureInfo culture = CultureManeger.GetCultureInfo(Tools.MyCultureInfo);
+    decimal SumMonth;
+    decimal SumDay;
+
+    public string CurrentDate => DateTime.Now.ToString("MMMM yyyy", culture);
+
     ObservableCollection<ExpensView> items = new ObservableCollection<ExpensView>();
+
     public HomePage()
     {
         InitializeComponent();
         BindingContext = this;
-        db = new DBContext();
         lblname.Text = Tools.Name;
         GetData();
         if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
@@ -37,42 +36,59 @@ public partial class HomePage : ContentPage
 
     void GetData()
     {
-        items = (from d in db.DetailItems.Where(b => b.Date.Date == DateTime.Now.Date)
-                 from t in db.TreeItems.Where(i => i.ID == d.ParentID)
-                 select new ExpensView
-                 {
-                     ID = d.ID,
-                     ParentID = d.ParentID,
-                     Title = t.Title + " (" + d.Note + ")",
-                     Date = d.Date.ToString("dd MMMM, HH:mm", culture),
-                     Amount = d.Amount.ToString("C", culture),
-                 }).ToObservableCollection();
+        using var db = new DBContext();
+        var today = DateTime.Today;
+        var tomorrow = today.AddDays(1);
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        var nextMonthStart = monthStart.AddMonths(1);
+
+        var todayRows = (from d in db.DetailItems
+                         where d.Date >= today && d.Date < tomorrow
+                         join t in db.TreeItems on d.ParentID equals t.ID
+                         orderby d.Date descending
+                         select new
+                         {
+                             d.ID,
+                             d.ParentID,
+                             CategoryTitle = t.Title,
+                             d.Note,
+                             d.Date,
+                             d.Amount
+                         }).ToList();
+
+        items = todayRows.Select(r => new ExpensView
+        {
+            ID = r.ID,
+            ParentID = r.ParentID,
+            Title = r.CategoryTitle + " (" + r.Note + ")",
+            Date = r.Date.ToString("dd MMMM, HH:mm", culture),
+            Amount = r.Amount.ToString("C", culture),
+        }).ToObservableCollection();
+
         itemCollection.ItemsSource = items;
-        SumDay = items
-            .Select(s =>
-            {
-                // „Õ«Ê·…  ÕÊÌ· «·‰’ ≈·Ï double
-                if (double.TryParse(s.Amount, NumberStyles.Any, culture, out double amount))
-                {
-                    return amount;
-                }
-                return 0; // ≈–« ›‘· «· ÕÊÌ·° Ì „ ≈—Ã«⁄ 0
-            })
-            .Sum();
+
+        SumDay = todayRows.Sum(r => r.Amount);
         AmountDay.Text = SumDay.ToString("C", culture);
-        SumMonth = db.DetailItems.Where(b => b.Date.Year == DateTime.Now.Year && b.Date.Month == DateTime.Now.Month).Sum(s => s.Amount);
+
+        SumMonth = db.DetailItems
+            .Where(d => d.Date >= monthStart && d.Date < nextMonthStart)
+            .Select(d => d.Amount)
+            .AsEnumerable()
+            .Sum();
+
         AmountMonth.Text = SumMonth.ToString("C", culture);
-        //brdrMonth.BackgroundColor = (SumMonth > double.Parse(Tools.Amount)) ? Colors.OrangeRed : Colors.Transparent;
-        brdrMonth.Stroke = (SumMonth > double.Parse(Tools.Amount)) ? Colors.OrangeRed : Colors.Gray;
-        //brdrMonth.StrokeThickness = 1;  //  ⁄ÌÌ‰ ”„ﬂ «·ÕœÊœ ≈·Ï 2
+
+        decimal budget = AmountHelper.ParseBudget(Tools.Amount);
+        brdrMonth.Stroke = (budget > 0m && SumMonth > budget) ? Colors.OrangeRed : Colors.Gray;
     }
 
     private async void btnAddItem_Clicked(object sender, EventArgs e)
     {
         var popup = new AddItemPopup();
-        var result = await this.ShowPopupAsync(popup);
-        if (result is DetailItem detail && detail != null)
+        var result = await this.ShowPopupAsync<DetailItem?>(popup);
+        if (result.Result is DetailItem detail)
         {
+            using var db = new DBContext();
             db.DetailItems.Add(detail);
             db.SaveChanges();
             GetData();
@@ -81,35 +97,38 @@ public partial class HomePage : ContentPage
 
     private async void Menu_Delete_Clicked(object sender, EventArgs e)
     {
-        // «” —Ã«⁄ «·‹ CommandParameter «·–Ì ÌÕ„· «·‹ ID
         var swipeItem = sender as SwipeItem;
-        if (swipeItem != null && 
-            swipeItem.CommandParameter != null && 
-            int.TryParse(swipeItem?.CommandParameter?.ToString(), out int id))
+        if (swipeItem != null &&
+            swipeItem.CommandParameter != null &&
+            int.TryParse(swipeItem.CommandParameter.ToString(), out int id))
         {
             var selectedItem = items.FirstOrDefault(i => i.ID == id);
             if (selectedItem == null)
             {
-                await DisplayAlert("Error", "Item not found", "OK");
+                await DisplayAlertAsync("Error", "Item not found", "OK");
                 return;
             }
-            bool confirmDelete = await DisplayAlert(
-                                AppResource.lblDelete,
-                                $"{AppResource.lblDeleteMsg} {selectedItem.Title}?",
-                                AppResource.lblYes,
-                                AppResource.lblNo
-                            );
-            // ‰›– «·⁄„·Ì… «·Œ«’… »«·Õ–›
+
+            bool confirmDelete = await DisplayAlertAsync(
+                AppResource.lblDelete,
+                $"{AppResource.lblDeleteMsg} {selectedItem.Title}?",
+                AppResource.lblYes,
+                AppResource.lblNo
+            );
+
             if (confirmDelete)
             {
-                var itemToDelete = db.DetailItems.Find(selectedItem.ID);
+                DetailItem? itemToDelete;
+                using (var db = new DBContext())
+                {
+                    itemToDelete = db.DetailItems.Find(selectedItem.ID);
+                }
+
                 if (itemToDelete != null)
                 {
-                    double amount = itemToDelete.Amount;
+                    decimal amount = itemToDelete.Amount;
                     var selectedIndex = items.IndexOf(selectedItem);
-                    // ≈“«·… «·⁄‰’— „ƒﬁ « „‰ Ê«ÃÂ… «·„” Œœ„
                     items.Remove(selectedItem);
-                    // Ã„Ìœ «·Ê«ÃÂ… «À‰«¡ «·Õ–›
                     itemCollection.IsEnabled = false;
                     btnAddItem.IsEnabled = false;
 
@@ -118,7 +137,7 @@ public partial class HomePage : ContentPage
                     AmountDay.Text = SumDay.ToString("C", culture);
                     AmountMonth.Text = SumMonth.ToString("C", culture);
 
-                    bool backDelete = false;// ≈⁄œ«œ „ €Ì— ·· —«Ã⁄
+                    bool backDelete = false;
                     var snackbarOptions = new SnackbarOptions
                     {
                         BackgroundColor = Colors.DarkGray,
@@ -126,34 +145,28 @@ public partial class HomePage : ContentPage
                         ActionButtonTextColor = Colors.Yellow,
                         CornerRadius = new CornerRadius(10)
                     };
-                    // ≈‰‘«¡ ﬂ«∆‰ TaskCompletionSource ·≈œ«—… «·«‰ Ÿ«—
                     var tcs = new TaskCompletionSource<bool>();
 
-                    // ≈‰‘«¡ Snackbar
                     var snackbar = Snackbar.Make(
                         AppResource.lblDeleteSecces,
                         action: () =>
                         {
-                            backDelete = true; // «· —«Ã⁄ ⁄‰ «·Õ–›
-                            tcs.TrySetResult(true); // ≈ﬂ„«· «·„Â„…
+                            backDelete = true;
+                            tcs.TrySetResult(true);
                         },
                         actionButtonText: AppResource.btnBack,
                         duration: TimeSpan.FromSeconds(5),
                         visualOptions: snackbarOptions
                     );
 
-                    // ⁄—÷ Snackbar
                     await snackbar.Show();
-
-                    // «·«‰ Ÿ«— Õ Ï «‰ Â«¡ Snackbar √Ê «·÷€ÿ ⁄·Ï " —«Ã⁄"
                     await Task.WhenAny(tcs.Task, Task.Delay(5000));
 
                     if (backDelete)
                     {
-                        // «” —Ã«⁄ «·⁄‰’— ≈·Ï «·ﬁ«∆„…
-                        items.Insert(selectedIndex, selectedItem); // ≈⁄«œ… «·⁄‰’—
+                        items.Insert(selectedIndex, selectedItem);
                         await Toast.Make(
-                             AppResource.lblDeleteBack,
+                            AppResource.lblDeleteBack,
                             duration: ToastDuration.Short,
                             textSize: 14
                         ).Show();
@@ -164,41 +177,50 @@ public partial class HomePage : ContentPage
                     }
                     else
                     {
-                        // «·Õ–› «·‰Â«∆Ì „‰ ﬁ«⁄œ… «·»Ì«‰« 
-                        db.DetailItems.Remove(itemToDelete);
-                        db.SaveChanges();
+                        using var db = new DBContext();
+                        var entity = db.DetailItems.Find(itemToDelete.ID);
+                        if (entity != null)
+                        {
+                            db.DetailItems.Remove(entity);
+                            db.SaveChanges();
+                        }
                         GetData();
                     }
-                    //«·€«¡  Ã„Ìœ «·Ê«ÃÂ…
+
                     itemCollection.IsEnabled = true;
                     btnAddItem.IsEnabled = true;
                 }
-
             }
         }
     }
 
     private async void Menu_Edit_Clicked(object sender, EventArgs e)
     {
-        // «” —Ã«⁄ «·‹ CommandParameter «·–Ì ÌÕ„· «·‹ ID
         var swipeItem = sender as SwipeItem;
-        if (swipeItem != null && 
-            swipeItem.CommandParameter != null && 
-            int.TryParse(swipeItem?.CommandParameter?.ToString(), out int id))
+        if (swipeItem != null &&
+            swipeItem.CommandParameter != null &&
+            int.TryParse(swipeItem.CommandParameter.ToString(), out int id))
         {
             var selectedItem = items.FirstOrDefault(i => i.ID == id);
             if (selectedItem == null)
             {
-                await DisplayAlert("Error", "Item not found", "OK");
+                await DisplayAlertAsync("Error", "Item not found", "OK");
                 return;
             }
-            var itemToEdit = db.DetailItems.Find(selectedItem.ID);
+
+            DetailItem? itemToEdit;
+            using (var db = new DBContext())
+            {
+                itemToEdit = db.DetailItems.Find(selectedItem.ID);
+            }
+
             if (itemToEdit != null)
             {
                 var popup = new AddItemPopup(itemToEdit);
-                var result = await this.ShowPopupAsync(popup);
-                if (result is DetailItem updatedItem && updatedItem != null)
+                var result = await this.ShowPopupAsync<DetailItem?>(popup);
+                if (result.Result is DetailItem updatedItem)
                 {
+                    using var db = new DBContext();
                     db.DetailItems.Update(updatedItem);
                     db.SaveChanges();
                     GetData();
@@ -207,10 +229,11 @@ public partial class HomePage : ContentPage
         }
     }
 }
+
 public class ExpensView
 {
     public int ID { get; set; }
-    public int ParentID { get; set; } // «·„› «Õ «·Œ«—ÃÌ «·„— »ÿ »‹ TreeItem
+    public int ParentID { get; set; }
     public string Title { get; set; } = "";
     public string? Date { get; set; }
     public string Amount { get; set; } = "0";

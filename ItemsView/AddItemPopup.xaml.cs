@@ -1,25 +1,31 @@
 using System.Globalization;
 using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
+using CommunityToolkit.Maui.Views;
+using ExpenseApp.Classes;
 using ExpenseApp.Models;
 using ExpenseApp.Resources.languag;
-using System.Text.RegularExpressions;
 
 namespace ExpenseApp.ItemsView;
-public partial class AddItemPopup
+
+public partial class AddItemPopup : Popup<DetailItem?>
 {
-    DBContext db = new DBContext();
-    DetailItem detailItem;
+    readonly DetailItem detailItem;
+    readonly bool _isEditMode;
+
     public AddItemPopup()
-	{
-		InitializeComponent();
+    {
+        InitializeComponent();
         if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
             borderContainer.FlowDirection = FlowDirection.RightToLeft;
         else
             borderContainer.FlowDirection = FlowDirection.LeftToRight;
-        PkrCat.ItemsSource = db.TreeItems.ToList();
-        detailItem = new DetailItem();       
+
+        LoadCategories();
+        detailItem = new DetailItem();
+        _isEditMode = false;
     }
+
     public AddItemPopup(DetailItem detail)
     {
         InitializeComponent();
@@ -27,10 +33,18 @@ public partial class AddItemPopup
             borderContainer.FlowDirection = FlowDirection.RightToLeft;
         else
             borderContainer.FlowDirection = FlowDirection.LeftToRight;
+
         btnAdd.Text = AppResource.btnSave;
-        PkrCat.ItemsSource = db.TreeItems.ToList();
+        LoadCategories();
         detailItem = detail;
+        _isEditMode = true;
         GetData();
+    }
+
+    private void LoadCategories()
+    {
+        using var db = new DBContext();
+        PkrCat.ItemsSource = db.TreeItems.ToList();
     }
 
     private async void btnAdd_Clicked(object sender, EventArgs e)
@@ -41,17 +55,31 @@ public partial class AddItemPopup
             await CloseAsync(detailItem);
         }
     }
+
     void SetData()
     {
-        detailItem.ParentID = ((dynamic)PkrCat.SelectedItem).ID;
-        detailItem.Date = DateTime.Now;
-        detailItem.Amount = Convert.ToDouble(TxtAmount.Text);
-        detailItem.Note = !string.IsNullOrWhiteSpace(TxtNote.Text) ? TxtNote.Text : AppResource.lbl_NoDetails;
+        if (PkrCat.SelectedItem is not TreeItem selectedCategory)
+            return;
+
+        if (!AmountHelper.TryParseAmount(TxtAmount.Text, out decimal parsedAmount))
+            return;
+
+        ExpenseEditorLogic.ApplyExpenseChanges(
+            detailItem,
+            selectedCategory.ID,
+            parsedAmount,
+            TxtNote.Text,
+            _isEditMode,
+            AppResource.lbl_NoDetails);
     }
+
     void GetData()
     {
-        PkrCat.SelectedItem = db.TreeItems.Find(detailItem.ParentID);
-        TxtAmount.Text = detailItem.Amount.ToString();
+        if (PkrCat.ItemsSource is List<TreeItem> categories)
+        {
+            PkrCat.SelectedItem = categories.FirstOrDefault(c => c.ID == detailItem.ParentID);
+        }
+        TxtAmount.Text = AmountHelper.FormatInputAmount(detailItem.Amount);
         TxtNote.Text = detailItem.Note;
     }
 
@@ -67,7 +95,7 @@ public partial class AddItemPopup
             await Toast.Make(AppResource.msg_error2, ToastDuration.Short, 14).Show();
             return false;
         }
-        if (!Regex.IsMatch(TxtAmount.Text, @"^\d+(\.\d{1,2})?$"))
+        if (!AmountHelper.TryParseAmount(TxtAmount.Text, out _))
         {
             await Toast.Make(AppResource.msg_error3, ToastDuration.Short, 14).Show();
             return false;

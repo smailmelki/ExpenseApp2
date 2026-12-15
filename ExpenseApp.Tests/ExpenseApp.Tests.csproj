@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Models\DetailItem.cs" Link="AppCode\Models\DetailItem.cs" />
+    <Compile Include="..\Models\TreeItem.cs" Link="AppCode\Models\TreeItem.cs" />
+    <Compile Include="..\Models\DatabasePathHelper.cs" Link="AppCode\Models\DatabasePathHelper.cs" />
+    <Compile Include="..\Models\DBContext.cs" Link="AppCode\Models\DBContext.cs" />
+    <Compile Include="..\Models\DatabaseInitializer.cs" Link="AppCode\Models\DatabaseInitializer.cs" />
+    <Compile Include="..\Migrations\20261215000001_InitialCreate.cs" Link="AppCode\Migrations\20261215000001_InitialCreate.cs" />
+    <Compile Include="..\Migrations\20261215000002_FinancialPrecisionAndIndexes.cs" Link="AppCode\Migrations\20261215000002_FinancialPrecisionAndIndexes.cs" />
+    <Compile Include="..\Migrations\DBContextModelSnapshot.cs" Link="AppCode\Migrations\DBContextModelSnapshot.cs" />
+    <Compile Include="..\Classes\AmountHelper.cs" Link="AppCode\Classes\AmountHelper.cs" />
+    <Compile Include="..\Classes\ExpenseEditorLogic.cs" Link="AppCode\Classes\ExpenseEditorLogic.cs" />
+    <Compile Include="..\Classes\SchemaComparer.cs" Link="AppCode\Classes\SchemaComparer.cs" />
+    <Compile Include="..\Classes\SqliteBackupManager.cs" Link="AppCode\Classes\SqliteBackupManager.cs" />
+  </ItemGroup>
+
+</Project>

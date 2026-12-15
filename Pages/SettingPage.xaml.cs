@@ -9,6 +9,7 @@ using ExpenseApp.ParsonalTools;
 using ExpenseApp.Resources.languag;
 using Microsoft.EntityFrameworkCore;
 using Plugin.LocalNotification;
+using Plugin.LocalNotification.Core.Models;
 
 namespace ExpenseApp.Pages;
 
@@ -104,7 +105,13 @@ public partial class SettingPage : ContentPage
     /// <param name="e"></param>
     private async void btnAmount_ClickedAsync(object sender, EventArgs e)
     {
-        Tools.Amount = txtAmount.Text;
+        if (!AmountHelper.TryParseAmount(txtAmount.Text, out decimal parsedBudget, allowZero: true))
+        {
+            await Toast.Make(AppResource.msg_error3, ToastDuration.Short, 14).Show();
+            return;
+        }
+
+        Tools.Amount = AmountHelper.FormatInputAmount(parsedBudget);
         if (CurrencyPicker.SelectedItem != null)
         {
             if (CurrencyPicker.SelectedItem is Currency currency)
@@ -124,25 +131,33 @@ public partial class SettingPage : ContentPage
     /// <param name="e"></param>
     private async void btnBackUp_Clicked(object sender, EventArgs e)
     {
-        //Get user to pick backup location
         string? backupFolder = await SqliteBackupManager.PickBackupFolderAsync();
         if (string.IsNullOrEmpty(backupFolder))
         {
             await Toast.Make(AppResource.msg_BackUp1).Show();
             return;
         }
-        string backupPath = Path.Combine(backupFolder, GenerateBackupFileName());
+
+        string backupPath = SqliteBackupManager.GetUniqueBackupFilePath(backupFolder);
+        string databasePath = DatabasePathHelper.GetDatabasePath();
+        string schemaVersion;
         using (var context = new DBContext())
         {
-            string databasePath = context.Database.GetDbConnection().DataSource;
-            bool backupDone = await SqliteBackupManager.BackupDatabaseAsync(databasePath, backupPath);
-
-            if (backupDone)
-                await Toast.Make(AppResource.msg_BackUp2).Show();
-            else
-                await Toast.Make(AppResource.Msg_BackUp3).Show();
+            schemaVersion = DatabaseInitializer.GetCurrentSchemaVersion(context);
         }
+
+        var result = await SqliteBackupManager.CreateBackupAsync(
+            databasePath,
+            backupPath,
+            AppInfo.Current.VersionString,
+            schemaVersion);
+
+        if (result.Success)
+            await DisplayAlertAsync(AppResource.msg_BackUp2, Path.GetFileName(result.FilePath ?? backupPath), "OK");
+        else
+            await DisplayAlertAsync(AppResource.Msg_BackUp3, result.Message, "OK");
     }
+
     /// <summary>
     /// استعادة قاعدة بيانات من نسخة احتياطية
     /// </summary>
@@ -150,40 +165,27 @@ public partial class SettingPage : ContentPage
     /// <param name="e"></param>
     private async void btnRestor_Clicked(object sender, EventArgs e)
     {
-        // اختيار ملف النسخة الاحتياطية
         var backupPath = await SqliteBackupManager.PickBackupFileAsync();
-        string DatabasePath;
-        using (var db = new DBContext())
-        {
-            DatabasePath = db.Database.GetDbConnection().DataSource; // مسار قاعدة البيانات الأصلية
-        }
-
         if (string.IsNullOrEmpty(backupPath))
         {
             await Toast.Make(AppResource.msg_Restor1).Show();
             return;
         }
 
+        string databasePath = DatabasePathHelper.GetDatabasePath();
+
         try
         {
-            if (SchemaComparer.CompareSchemas(backupPath, DatabasePath))
+            var result = await SqliteBackupManager.RestoreBackupAsync(backupPath, databasePath);
+            if (result.Success)
             {
-                // استعادة قاعدة البيانات
-                bool RestoreDone = await SqliteBackupManager.BackupDatabaseAsync(backupPath, DatabasePath);
-                if (RestoreDone)
-                {
-                    await Toast.Make(AppResource.msg_Restor2).Show();
-                    // إعادة إنشاء الصفحة الرئيسية لتطبيق التغييرات
-                    App.Current.MainPage = new AppShell();
-                }
-                else
-                {
-                    await Toast.Make(AppResource.msg_Restore3).Show();
-                }
-            }   
+                await Toast.Make(AppResource.msg_Restor2).Show();
+                if (Application.Current != null)
+                    Application.Current.MainPage = new AppShell();
+            }
             else
             {
-                await Toast.Make(AppResource.msg_Restor4).Show();
+                await DisplayAlertAsync(AppResource.msg_Restore3, result.Message, "OK");
             }
         }
         catch

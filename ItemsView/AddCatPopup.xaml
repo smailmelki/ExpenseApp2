@@ -3,10 +3,11 @@
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                x:Class="ExpenseApp.ItemsView.AddCatPopup"
                xmlns:lang="clr-namespace:ExpenseApp.Resources.languag"
-               xmlns:Toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"                 
-               Color="Transparent"
-               Size="270,210">
-    <Border BackgroundColor="Gray" x:Name="borderContainer">
+               xmlns:models="clr-namespace:ExpenseApp.Models"
+               xmlns:Toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               x:TypeArguments="models:TreeItem"
+               Color="Transparent">
+    <Border BackgroundColor="Gray" x:Name="borderContainer" WidthRequest="270" HeightRequest="210">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="20" />
         </Border.StrokeShape>

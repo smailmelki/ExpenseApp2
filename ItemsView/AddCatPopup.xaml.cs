@@ -1,18 +1,20 @@
-using System.Globalization;
+Ôªøusing System.Globalization;
 using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
+using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Maui.Views;
 using ExpenseApp.Models;
 using ExpenseApp.Resources.languag;
 
 namespace ExpenseApp.ItemsView;
 
-public partial class AddCatPopup : Popup
+public partial class AddCatPopup : Popup<TreeItem?>
 {
-    TreeItem treeItem;
-	public AddCatPopup(TreeItem treeItem)
-	{
-		InitializeComponent();
+    readonly TreeItem treeItem;
+
+    public AddCatPopup(TreeItem treeItem)
+    {
+        InitializeComponent();
         this.treeItem = treeItem;
         if (treeItem.ID != 0)
         {
@@ -23,6 +25,7 @@ public partial class AddCatPopup : Popup
         {
             boxColor.Color = GetRandomColor();
         }
+
         if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
             borderContainer.FlowDirection = FlowDirection.RightToLeft;
         else
@@ -32,11 +35,9 @@ public partial class AddCatPopup : Popup
     private void GetItem()
     {
         txtItemTitle.Text = treeItem.Title;
-
-        string? hexColor = treeItem.color; // «··Ê‰ »’Ì€… Hex
+        string? hexColor = treeItem.color;
         if (string.IsNullOrEmpty(hexColor))
-            hexColor = "#FFFFFF"; // «··Ê‰ «·√»Ì÷
-        //  ÕÊÌ· «·ﬁÌ„ ≈·Ï √—ﬁ«„ Ê ÕÊÌ·Â« ≈·Ï ·Ê‰
+            hexColor = "#FFFFFF";
         boxColor.Color = Color.FromArgb(hexColor);
     }
 
@@ -44,14 +45,12 @@ public partial class AddCatPopup : Popup
 
     Color GetRandomColor()
     {
-        // ≈‰‘«¡ ·Ê‰ ⁄‘Ê«∆Ì »«” Œœ«„ ﬁÌ„ RGB
         byte red = (byte)_random.Next(256);
         byte green = (byte)_random.Next(256);
         byte blue = (byte)_random.Next(256);
-
-        // ≈‰‘«¡ Color »«” Œœ«„ «·ﬁÌ„ «·⁄‘Ê«∆Ì…
         return Color.FromRgb(red, green, blue);
     }
+
     private bool SetItem()
     {
         if (string.IsNullOrEmpty(txtItemTitle.Text))
@@ -73,18 +72,21 @@ public partial class AddCatPopup : Popup
             await CloseAsync(treeItem);
     }
 
-   
     private async void btnCancel_Clicked(object sender, EventArgs e)
     {
-       await CloseAsync(null);
+        await CloseAsync(null);
     }
 
     private async void btnColor_Clicked(object sender, EventArgs e)
     {
-        var popup = new ColorsPopup();
-        var result = await Application.Current.MainPage.ShowPopupAsync(popup);
+        var currentPage = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (currentPage == null)
+            return;
 
-        if (result is Color selectedColor)
+        var popup = new ColorsPopup();
+        var result = await currentPage.ShowPopupAsync<Color?>(popup);
+
+        if (result.Result is Color selectedColor)
         {
             boxColor.Color = selectedColor;
         }

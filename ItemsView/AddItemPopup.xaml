@@ -2,11 +2,12 @@
 <Toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                xmlns:lang="clr-namespace:ExpenseApp.Resources.languag"
+               xmlns:models="clr-namespace:ExpenseApp.Models"
                xmlns:Toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"               
-               x:Class="ExpenseApp.ItemsView.AddItemPopup"  
-               Color="Transparent"
-               Size="270,270">
-    <Border BackgroundColor="Gray" x:Name="borderContainer">
+               x:Class="ExpenseApp.ItemsView.AddItemPopup"
+               x:TypeArguments="models:DetailItem"
+               Color="Transparent">
+    <Border BackgroundColor="Gray" x:Name="borderContainer" WidthRequest="270" HeightRequest="270">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="20" />
         </Border.StrokeShape>

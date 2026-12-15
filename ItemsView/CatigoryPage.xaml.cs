@@ -1,3 +1,4 @@
+using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Maui.Views;
 using ExpenseApp.Models;
 using ExpenseApp.Resources.languag;
@@ -7,7 +8,6 @@ namespace ExpenseApp.ItemsView;
 
 public partial class CatigoryPage : ContentPage
 {
-    DBContext db = new DBContext();
     public CatigoryPage()
 	{
 		InitializeComponent();
@@ -15,51 +15,62 @@ public partial class CatigoryPage : ContentPage
             FlowDirection = FlowDirection.RightToLeft;
         else
             FlowDirection = FlowDirection.LeftToRight;
+        LoadCategories();
+    }
+
+    private void LoadCategories()
+    {
+        using var db = new DBContext();
         collectionItem.ItemsSource = db.TreeItems.ToList();
     }
 
     private async void btnAddItem_Clicked(object sender, EventArgs e)
     {
         var popup = new AddCatPopup(new TreeItem());
-        var result = await this.ShowPopupAsync(popup);
+        var result = await this.ShowPopupAsync<TreeItem?>(popup);
 
-        if (result is TreeItem && result != null)
+        if (result.Result is TreeItem newItem)
         {
-            db.TreeItems.Add(result as TreeItem);
+            using var db = new DBContext();
+            db.TreeItems.Add(newItem);
             db.SaveChanges();
-            collectionItem.ItemsSource = db.TreeItems.ToList();
+            LoadCategories();
         }
     }
 
     private async void btnEdit_Clicked(object sender, EventArgs e)
     {
-        TreeItem? item = (sender as ImageButton).BindingContext as TreeItem;
-        if (item!=null)
+        TreeItem? item = (sender as ImageButton)?.BindingContext as TreeItem;
+        if (item != null)
         {
             var popup = new AddCatPopup(item);
-            var result = await this.ShowPopupAsync(popup);
+            var result = await this.ShowPopupAsync<TreeItem?>(popup);
 
-            if (result is TreeItem && result != null)
+            if (result.Result is TreeItem updatedItem)
             {
-                db = new DBContext();
-                db.TreeItems.Update(result as TreeItem);
+                using var db = new DBContext();
+                db.TreeItems.Update(updatedItem);
                 db.SaveChanges();
-                collectionItem.ItemsSource = db.TreeItems.ToList();
+                LoadCategories();
             }
-        }        
+        }
     }
 
     private async void btnDelete_Clicked(object sender, EventArgs e)
     {
-        if ((sender as ImageButton).BindingContext is TreeItem item)
+        if ((sender as ImageButton)?.BindingContext is TreeItem item)
         {
-            bool answer = await DisplayAlert(AppResource.lblDelete, AppResource.lblDeleteMsg, AppResource.lblYes, AppResource.lblNo);
+            bool answer = await DisplayAlertAsync(AppResource.lblDelete, AppResource.lblDeleteMsg, AppResource.lblYes, AppResource.lblNo);
             if (answer)
             {
-                db = new DBContext();
-                db.TreeItems.Remove(item);
-                db.SaveChanges();
-                collectionItem.ItemsSource = db.TreeItems.ToList();
+                using var db = new DBContext();
+                var entity = db.TreeItems.Find(item.ID);
+                if (entity != null)
+                {
+                    db.TreeItems.Remove(entity);
+                    db.SaveChanges();
+                }
+                LoadCategories();
             }
         }
     }
