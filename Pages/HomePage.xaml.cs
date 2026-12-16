@@ -109,11 +109,23 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private static bool TryExtractCommandId(object sender, out int id)
+    {
+        id = 0;
+        object? param = sender switch
+        {
+            SwipeItem swipeItem => swipeItem.CommandParameter,
+            ImageButton imageButton => imageButton.CommandParameter,
+            _ => null
+        };
+
+        return param != null && int.TryParse(param.ToString(), out id);
+    }
+
     private async void Menu_Delete_Clicked(object sender, EventArgs e)
     {
         if (_isBusy) return;
-        var swipeItem = sender as SwipeItem;
-        if (swipeItem?.CommandParameter == null || !int.TryParse(swipeItem.CommandParameter.ToString(), out int id))
+        if (!TryExtractCommandId(sender, out int id))
             return;
 
         _isBusy = true;
@@ -222,8 +234,7 @@ public partial class HomePage : ContentPage
     private async void Menu_Edit_Clicked(object sender, EventArgs e)
     {
         if (_isBusy) return;
-        var swipeItem = sender as SwipeItem;
-        if (swipeItem?.CommandParameter == null || !int.TryParse(swipeItem.CommandParameter.ToString(), out int id))
+        if (!TryExtractCommandId(sender, out int id))
             return;
 
         _isBusy = true;

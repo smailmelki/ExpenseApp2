@@ -66,7 +66,7 @@ public static class DatabaseInitializer
                     SqliteConnection.ClearAllPools();
                     if (File.Exists(dbPath + "-wal")) File.Delete(dbPath + "-wal");
                     if (File.Exists(dbPath + "-shm")) File.Delete(dbPath + "-shm");
-                    File.Copy(preMigrationBackup, dbPath, overwrite: true);
+                    CreateAtomicFileBackup(preMigrationBackup, dbPath);
                 }
                 catch (Exception restoreEx)
                 {

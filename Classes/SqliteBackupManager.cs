@@ -1,6 +1,7 @@
 ﻿#if ANDROID || IOS || MACCATALYST || WINDOWS
 using CommunityToolkit.Maui.Storage;
 #endif
+using System.Diagnostics;
 using ExpenseApp.Classes;
 using ExpenseApp.Models;
 using Microsoft.Data.Sqlite;
@@ -8,6 +9,15 @@ using Microsoft.Data.Sqlite;
 public record BackupMetadata(string AppVersion, string SchemaVersion, DateTime BackupDateUtc);
 
 public record BackupOperationResult(bool Success, string? FilePath, string Message, BackupMetadata? Metadata = null);
+
+public sealed class RestoreTestHooks
+{
+    public Action? AfterTempChecks { get; init; }
+    public Action? BeforeSafetyBackup { get; init; }
+    public Action? BeforeLiveReplace { get; init; }
+    public Action? BeforePostRestoreVerify { get; init; }
+    public Action? BeforeSafetyRollback { get; init; }
+}
 
 public static class SqliteBackupManager
 {
@@ -70,7 +80,7 @@ public static class SqliteBackupManager
     }
 
     /// <summary>
-    /// ينشئ نسخة احتياطية متسقة عبر SQLite Backup API مع تضمين بيانات الإصدار والتحقق من السلامة.
+    /// ينشئ نسخة احتياطية متسقة عبر SQLite Backup API فقط، مع فحص السلامة وإمكانية الفتح والاستعلام قبل الاعتماد.
     /// </summary>
     public static Task<BackupOperationResult> CreateBackupAsync(
         string sourceDbPath,
@@ -93,13 +103,14 @@ public static class SqliteBackupManager
             string tempFile = Path.Combine(
                 Path.GetTempPath(),
                 $"expense_backup_{Guid.NewGuid():N}.db");
+            string destStagingFile = $"{destinationFilePath}.{Guid.NewGuid():N}.tmp";
 
             try
             {
                 SqliteConnection.ClearAllPools();
 
-                using (var sourceConn = new SqliteConnection($"Data Source={sourceDbPath};Mode=ReadOnly"))
-                using (var tempConn = new SqliteConnection($"Data Source={tempFile};Mode=ReadWriteCreate"))
+                using (var sourceConn = new SqliteConnection($"Data Source={sourceDbPath};Mode=ReadOnly;Pooling=False"))
+                using (var tempConn = new SqliteConnection($"Data Source={tempFile};Mode=ReadWriteCreate;Pooling=False"))
                 {
                     sourceConn.Open();
                     tempConn.Open();
@@ -108,38 +119,49 @@ public static class SqliteBackupManager
 
                 var metadata = new BackupMetadata(appVersion, schemaVersion, DateTime.UtcNow);
                 WriteBackupMetadata(tempFile, metadata);
+                CheckpointAndTruncateWal(tempFile);
 
                 if (!SchemaComparer.ValidateBackupSchema(tempFile, out string? integrityError))
-                {
                     return new BackupOperationResult(false, null, integrityError ?? "فشل التحقق من سلامة النسخة الاحتياطية.");
-                }
+
+                if (!CanOpenAndQueryDatabase(tempFile, out string? queryError))
+                    return new BackupOperationResult(false, null, queryError ?? "تعذر فتح النسخة الاحتياطية أو قراءة جداولها.");
 
                 SqliteConnection.ClearAllPools();
-                File.Copy(tempFile, destinationFilePath, overwrite: true);
+                File.Copy(tempFile, destStagingFile, overwrite: true);
+                File.Move(destStagingFile, destinationFilePath, overwrite: true);
 
                 return new BackupOperationResult(true, destinationFilePath, "تم إنشاء النسخة الاحتياطية والتحقق من سلامتها بنجاح.", metadata);
             }
             catch (Exception ex)
             {
+                Debug.WriteLine($"CreateBackupAsync failed: {ex}");
                 return new BackupOperationResult(false, null, $"فشل إنشاء النسخة الاحتياطية: {ex.Message}");
             }
             finally
             {
                 SqliteConnection.ClearAllPools();
                 TryDeleteFile(tempFile);
+                TryDeleteFile(tempFile + "-wal");
+                TryDeleteFile(tempFile + "-shm");
+                TryDeleteFile(destStagingFile);
             }
         });
     }
 
     /// <summary>
-    /// يستعيد نسخة احتياطية بأمان عبر ملف مؤقت، مع التحقق من السلامة والبنية وأخذ نسخة احتياطية تلقائية قبل الاستبدال.
+    /// يستعيد نسخة احتياطية وفق تسلسل آمن صارم مع نسخة أمان عبر SQLite Backup API ورجوع موثوق عند الفشل.
     /// </summary>
-    public static Task<BackupOperationResult> RestoreBackupAsync(string backupFilePath, string targetDbPath)
+    public static Task<BackupOperationResult> RestoreBackupAsync(
+        string backupFilePath,
+        string targetDbPath,
+        RestoreTestHooks? hooks = null)
     {
         return Task.Run(() =>
         {
-            if (string.IsNullOrWhiteSpace(backupFilePath) || !File.Exists(backupFilePath))
-                return new BackupOperationResult(false, null, "ملف النسخة الاحتياطية غير موجود.");
+            // 1. التحقق من وجود ملف النسخة الاحتياطية
+            if (string.IsNullOrWhiteSpace(backupFilePath) || !File.Exists(backupFilePath) || new FileInfo(backupFilePath).Length == 0)
+                return new BackupOperationResult(false, null, "ملف النسخة الاحتياطية غير موجود أو فارغ.");
 
             if (string.IsNullOrWhiteSpace(targetDbPath))
                 return new BackupOperationResult(false, null, "مسار قاعدة البيانات المستهدفة غير صالح.");
@@ -149,77 +171,126 @@ public static class SqliteBackupManager
                 $"expense_restore_{Guid.NewGuid():N}.db");
 
             string? autoSafetyBackupPath = null;
+            bool replacementStarted = false;
 
             try
             {
-                // 1. استعادة النسخة إلى ملف مؤقت أولاً
-                File.Copy(backupFilePath, tempRestorePath, overwrite: true);
+                // 2. التأكد من إمكانية فتحه باعتباره قاعدة SQLite
+                if (!CanOpenAsSqliteDatabase(backupFilePath, out string? openError))
+                    return new BackupOperationResult(false, null, openError ?? "الملف المحدد ليس قاعدة بيانات SQLite صالحة.");
 
-                // 2. التحقق من السلامة والبنية الأساسية للنسخة
-                if (!SchemaComparer.ValidateBackupSchema(tempRestorePath, out string? schemaError))
+                // 3. تنفيذ PRAGMA integrity_check
+                if (!SchemaComparer.CheckDatabaseIntegrity(backupFilePath, out string? integrityError))
+                    return new BackupOperationResult(false, null, integrityError ?? "فشل فحص سلامة ملف النسخة الاحتياطية.");
+
+                // 4. التحقق من توافق بنية الجداول والمخطط مع التطبيق
+                if (!SchemaComparer.ValidateBackupSchema(backupFilePath, out string? schemaError))
+                    return new BackupOperationResult(false, null, schemaError ?? "بنية النسخة الاحتياطية غير متوافقة مع التطبيق.");
+
+                // 5. استعادة النسخة إلى ملف قاعدة بيانات مؤقت عبر SQLite Backup API
+                SqliteConnection.ClearAllPools();
+                using (var backupSourceConn = new SqliteConnection($"Data Source={backupFilePath};Mode=ReadOnly;Pooling=False"))
+                using (var tempDestConn = new SqliteConnection($"Data Source={tempRestorePath};Mode=ReadWriteCreate;Pooling=False"))
                 {
-                    return new BackupOperationResult(false, null, schemaError ?? "ملف النسخة الاحتياطية غير صالح أو غير متوافق.");
+                    backupSourceConn.Open();
+                    tempDestConn.Open();
+                    backupSourceConn.BackupDatabase(tempDestConn);
                 }
 
-                // 3. ترقية النسخة المؤقتة إذا كانت من إصدار أقدم متوافق
+                // 6. تشغيل الفحوص اللازمة على قاعدة البيانات المستعادة المؤقتة
                 DatabaseInitializer.Initialize(tempRestorePath);
+                CheckpointAndTruncateWal(tempRestorePath);
 
-                // 4. التحقق من سلامة الملف المؤقت بعد الترقية
                 if (!SchemaComparer.CheckDatabaseIntegrity(tempRestorePath, out string? postUpgradeError))
-                {
                     return new BackupOperationResult(false, null, postUpgradeError ?? "فشل التحقق من سلامة النسخة بعد الترقية.");
-                }
+
+                if (!CanOpenAndQueryDatabase(tempRestorePath, out string? tempQueryError))
+                    return new BackupOperationResult(false, null, tempQueryError ?? "تعذر قراءة البيانات من النسخة المستعادة.");
+
+                hooks?.AfterTempChecks?.Invoke();
 
                 var metadata = ReadBackupMetadata(tempRestorePath);
 
-                // 5. إنشاء نسخة احتياطية تلقائية من قاعدة البيانات الحالية قبل الاستبدال
+                // 7 & 8. إنشاء نسخة أمان من قاعدة البيانات الحالية باستخدام SQLite Backup API؛ وإذا فشلت، أوقف الاستعادة فوراً
                 SqliteConnection.ClearAllPools();
                 if (File.Exists(targetDbPath) && new FileInfo(targetDbPath).Length > 0)
                 {
                     string targetDir = Path.GetDirectoryName(targetDbPath) ?? Path.GetTempPath();
-                    autoSafetyBackupPath = Path.Combine(targetDir, $"ExpenseDB_auto_before_restore_{DateTime.Now:yyyyMMdd_HHmmss}.bak");
+                    autoSafetyBackupPath = Path.Combine(targetDir, $"ExpenseDB_auto_before_restore_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak");
+
                     try
                     {
-                        using var currentConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadOnly");
-                        using var safetyConn = new SqliteConnection($"Data Source={autoSafetyBackupPath};Mode=ReadWriteCreate");
+                        hooks?.BeforeSafetyBackup?.Invoke();
+
+                        using var currentConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadOnly;Pooling=False");
+                        using var safetyConn = new SqliteConnection($"Data Source={autoSafetyBackupPath};Mode=ReadWriteCreate;Pooling=False");
                         currentConn.Open();
                         safetyConn.Open();
                         currentConn.BackupDatabase(safetyConn);
+
+                        CheckpointAndTruncateWal(autoSafetyBackupPath);
+                        if (!SchemaComparer.CheckDatabaseIntegrity(autoSafetyBackupPath, out string? safetyError))
+                            throw new InvalidOperationException(safetyError ?? "فشل التحقق من سلامة نسخة الأمان.");
                     }
-                    catch
+                    catch (Exception safetyEx)
                     {
-                        File.Copy(targetDbPath, autoSafetyBackupPath, overwrite: true);
+                        Debug.WriteLine($"Safety backup failed; aborting restore: {safetyEx}");
+                        TryDeleteFile(autoSafetyBackupPath);
+                        TryDeleteFile(autoSafetyBackupPath + "-wal");
+                        TryDeleteFile(autoSafetyBackupPath + "-shm");
+                        return new BackupOperationResult(false, null, "تعذر إنشاء نسخة أمان موثوقة قبل الاستبدال، لذلك تم إيقاف الاستعادة للحفاظ على بياناتك الحالية.");
                     }
                 }
 
-                // 6. استبدال قاعدة البيانات الحالية بطريقة آمنة
+                // 9 & 10. إغلاق الاتصالات واستبدال قاعدة البيانات الحالية بطريقة آمنة مع مراعاة WAL وSHM
+                replacementStarted = true;
                 SqliteConnection.ClearAllPools();
+                hooks?.BeforeLiveReplace?.Invoke();
+
                 TryDeleteFile(targetDbPath + "-wal");
                 TryDeleteFile(targetDbPath + "-shm");
 
-                using (var restoredConn = new SqliteConnection($"Data Source={tempRestorePath};Mode=ReadOnly"))
-                using (var liveConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadWriteCreate"))
+                using (var restoredConn = new SqliteConnection($"Data Source={tempRestorePath};Mode=ReadOnly;Pooling=False"))
+                using (var liveConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadWriteCreate;Pooling=False"))
                 {
                     restoredConn.Open();
                     liveConn.Open();
                     restoredConn.BackupDatabase(liveConn);
                 }
 
+                // 11. إعادة تهيئة الاتصال والتحقق النهائي من سلامة قاعدة البيانات الحية
                 SqliteConnection.ClearAllPools();
+                hooks?.BeforePostRestoreVerify?.Invoke();
 
-                // 7. التحقق النهائي من سلامة قاعدة البيانات الحية
-                if (!SchemaComparer.CheckDatabaseIntegrity(targetDbPath, out string? liveError))
+                if (!SchemaComparer.CheckDatabaseIntegrity(targetDbPath, out string? liveError) ||
+                    !CanOpenAndQueryDatabase(targetDbPath, out liveError))
                 {
-                    RestoreSafetyBackup(autoSafetyBackupPath, targetDbPath);
-                    return new BackupOperationResult(false, null, liveError ?? "فشل التحقق النهائي بعد الاستعادة؛ تم الرجوع للنسخة السابقة.");
+                    return HandleFailedLiveReplacement(
+                        autoSafetyBackupPath,
+                        targetDbPath,
+                        liveError ?? "فشل التحقق النهائي بعد الاستعادة.",
+                        hooks);
                 }
+
+                SqliteConnection.ClearAllPools();
+                CheckpointAndTruncateWal(targetDbPath);
+                SqliteConnection.ClearAllPools();
 
                 return new BackupOperationResult(true, targetDbPath, "تمت استعادة النسخة الاحتياطية بنجاح.", metadata);
             }
             catch (Exception ex)
             {
-                RestoreSafetyBackup(autoSafetyBackupPath, targetDbPath);
-                return new BackupOperationResult(false, null, $"فشلت عملية الاستعادة: {ex.Message}");
+                Debug.WriteLine($"RestoreBackupAsync failed: {ex}");
+                if (replacementStarted && !string.IsNullOrEmpty(autoSafetyBackupPath))
+                {
+                    return HandleFailedLiveReplacement(
+                        autoSafetyBackupPath,
+                        targetDbPath,
+                        $"فشلت عملية الاستعادة: {ex.Message}",
+                        hooks);
+                }
+
+                return new BackupOperationResult(false, null, "تعذر إكمال استعادة النسخة الاحتياطية، وبقيت قاعدة البيانات الحالية دون تغيير.");
             }
             finally
             {
@@ -231,9 +302,124 @@ public static class SqliteBackupManager
         });
     }
 
+    private static BackupOperationResult HandleFailedLiveReplacement(
+        string? autoSafetyBackupPath,
+        string targetDbPath,
+        string failureReason,
+        RestoreTestHooks? hooks)
+    {
+        var (rollbackOk, rollbackError) = RestoreSafetyBackup(autoSafetyBackupPath, targetDbPath, hooks);
+        if (rollbackOk)
+        {
+            return new BackupOperationResult(
+                false,
+                null,
+                "فشلت عملية الاستعادة، وتم الرجوع إلى النسخة الآمنة السابقة بنجاح.");
+        }
+
+        Debug.WriteLine($"Critical rollback failure. Reason={failureReason}; RollbackError={rollbackError}; SafetyFile={autoSafetyBackupPath}");
+        return new BackupOperationResult(
+            false,
+            null,
+            $"فشلت عملية الاستعادة وتعذر الرجوع التلقائي للنسخة الآمنة؛ قاعدة البيانات تحتاج إلى تدخل يدوي. تم الاحتفاظ بملف الأمان: {Path.GetFileName(autoSafetyBackupPath)}");
+    }
+
+    private static (bool Success, string? ErrorMessage) RestoreSafetyBackup(
+        string? safetyBackupPath,
+        string targetDbPath,
+        RestoreTestHooks? hooks)
+    {
+        if (string.IsNullOrEmpty(safetyBackupPath) || !File.Exists(safetyBackupPath))
+            return (false, "ملف النسخة الآمنة غير موجود.");
+
+        try
+        {
+            SqliteConnection.ClearAllPools();
+            hooks?.BeforeSafetyRollback?.Invoke();
+
+            TryDeleteFile(targetDbPath + "-wal");
+            TryDeleteFile(targetDbPath + "-shm");
+
+            using (var safetyConn = new SqliteConnection($"Data Source={safetyBackupPath};Mode=ReadOnly;Pooling=False"))
+            using (var liveConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadWriteCreate;Pooling=False"))
+            {
+                safetyConn.Open();
+                liveConn.Open();
+                safetyConn.BackupDatabase(liveConn);
+            }
+
+            SqliteConnection.ClearAllPools();
+
+            if (!SchemaComparer.CheckDatabaseIntegrity(targetDbPath, out string? verifyError))
+                return (false, verifyError ?? "فشل التحقق من سلامة قاعدة البيانات بعد الرجوع.");
+
+            if (!CanOpenAndQueryDatabase(targetDbPath, out string? queryError))
+                return (false, queryError ?? "تعذر قراءة قاعدة البيانات بعد الرجوع.");
+
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"RestoreSafetyBackup failed: {ex}");
+            return (false, ex.Message);
+        }
+    }
+
+    private static bool CanOpenAsSqliteDatabase(string dbPath, out string? errorMessage)
+    {
+        errorMessage = null;
+        try
+        {
+            using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly;Pooling=False");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(1) FROM sqlite_master;";
+            _ = cmd.ExecuteScalar();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"الملف ليس قاعدة بيانات SQLite صالحة: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static bool CanOpenAndQueryDatabase(string dbPath, out string? errorMessage)
+    {
+        errorMessage = null;
+        try
+        {
+            using var db = new DBContext(dbPath);
+            _ = db.TreeItems.Count();
+            _ = db.DetailItems.Count();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"تعذر فتح قاعدة البيانات أو قراءة سجلاتها: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static void CheckpointAndTruncateWal(string dbPath)
+    {
+        try
+        {
+            using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            cmd.ExecuteNonQuery();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"CheckpointAndTruncateWal skipped: {ex.Message}");
+        }
+    }
+
     private static void WriteBackupMetadata(string dbPath, BackupMetadata metadata)
     {
-        using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite");
+        using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False");
         conn.Open();
 
         using var createCmd = conn.CreateCommand();
@@ -264,7 +450,7 @@ public static class SqliteBackupManager
     {
         try
         {
-            using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly");
+            using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly;Pooling=False");
             conn.Open();
 
             using var checkCmd = conn.CreateCommand();
@@ -290,24 +476,6 @@ public static class SqliteBackupManager
         return null;
     }
 
-    private static void RestoreSafetyBackup(string? safetyBackupPath, string targetDbPath)
-    {
-        if (string.IsNullOrEmpty(safetyBackupPath) || !File.Exists(safetyBackupPath))
-            return;
-
-        try
-        {
-            SqliteConnection.ClearAllPools();
-            TryDeleteFile(targetDbPath + "-wal");
-            TryDeleteFile(targetDbPath + "-shm");
-            File.Copy(safetyBackupPath, targetDbPath, overwrite: true);
-        }
-        catch
-        {
-            // تجاهل أخطاء الاسترجاع الثانوي
-        }
-    }
-
     private static void TryDeleteFile(string path)
     {
         try
@@ -315,9 +483,9 @@ public static class SqliteBackupManager
             if (File.Exists(path))
                 File.Delete(path);
         }
-        catch
+        catch (Exception ex)
         {
-            // تجاهل أخطاء حذف الملفات المؤقتة
+            Debug.WriteLine($"TryDeleteFile failed for '{path}': {ex.Message}");
         }
     }
 }

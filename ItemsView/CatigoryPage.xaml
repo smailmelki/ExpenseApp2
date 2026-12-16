@@ -6,35 +6,81 @@
              Shell.TabBarIsVisible="False"
              Title="{x:Static lang:AppResource.Edit}">
     <AbsoluteLayout>
-              <CollectionView AbsoluteLayout.LayoutBounds="0, 0, 1, 1"
-                              AbsoluteLayout.LayoutFlags="All" x:Name="collectionItem" EmptyView="{x:Static lang:AppResource.lblNoItems}">
+        <CollectionView AbsoluteLayout.LayoutBounds="0, 0, 1, 1"
+                        AbsoluteLayout.LayoutFlags="All"
+                        x:Name="collectionItem"
+                        Margin="14,12,14,84"
+                        EmptyView="{x:Static lang:AppResource.lblNoItems}">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8"/>
+            </CollectionView.ItemsLayout>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Grid ColumnDefinitions="40,*,70,50,50" Padding="5" ColumnSpacing="5">
-                        <Label Grid.Column="0" Text="{Binding ID}" HorizontalOptions="Center"/>
-                        <Label Grid.Column="1" Text="{Binding Title}"/>
-                        <BoxView Grid.Column="2" BackgroundColor="{Binding color}"/>
-                        <ImageButton Grid.Column="3" x:Name="btnEdit" Source="edit.svg" Clicked="btnEdit_Clicked" BackgroundColor="Transparent" MinimumHeightRequest="20" MinimumWidthRequest="20" HeightRequest="25" WidthRequest="25"/>
-                        <ImageButton Grid.Column="4" x:Name="btnDelete" Source="delete.svg" Clicked="btnDelete_Clicked" BackgroundColor="Transparent" MinimumHeightRequest="20" MinimumWidthRequest="20" HeightRequest="25" WidthRequest="25"/>
-                    </Grid>
+                    <Border Padding="12,10"
+                            StrokeShape="RoundRectangle 12"
+                            StrokeThickness="0.5"
+                            Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}">
+                        <Grid ColumnDefinitions="32,*,Auto,Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0"
+                                    WidthRequest="26"
+                                    HeightRequest="26"
+                                    StrokeShape="RoundRectangle 13"
+                                    StrokeThickness="0"
+                                    VerticalOptions="Center"
+                                    HorizontalOptions="Center"
+                                    BackgroundColor="{Binding color}"/>
+                            <Label Grid.Column="1"
+                                   Text="{Binding Title}"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   LineBreakMode="TailTruncation"/>
+                            <Border Grid.Column="2"
+                                    WidthRequest="40"
+                                    HeightRequest="40"
+                                    StrokeShape="RoundRectangle 10"
+                                    StrokeThickness="0"
+                                    BackgroundColor="{AppThemeBinding Light=#E0F2FE, Dark=#164E63}">
+                                <ImageButton x:Name="btnEdit"
+                                             Source="edit.png"
+                                             Clicked="btnEdit_Clicked"
+                                             BackgroundColor="Transparent"
+                                             Padding="9"
+                                             HeightRequest="40"
+                                             WidthRequest="40"/>
+                            </Border>
+                            <Border Grid.Column="3"
+                                    WidthRequest="40"
+                                    HeightRequest="40"
+                                    StrokeShape="RoundRectangle 10"
+                                    StrokeThickness="0"
+                                    BackgroundColor="{AppThemeBinding Light=#FEE2E2, Dark=#7F1D1D}">
+                                <ImageButton x:Name="btnDelete"
+                                             Source="delete.png"
+                                             Clicked="btnDelete_Clicked"
+                                             BackgroundColor="Transparent"
+                                             Padding="9"
+                                             HeightRequest="40"
+                                             WidthRequest="40"/>
+                            </Border>
+                        </Grid>
+                    </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-        <Button AbsoluteLayout.LayoutBounds="0, 1"
-                AbsoluteLayout.LayoutFlags="PositionProportional"
-                x:Name="btnAddItem"
-                Text="+"
-                FontSize="34"
-                Padding="0"
-                BorderWidth="3"
-                TextColor="Orange"
-                BackgroundColor="Transparent"                
-                HorizontalOptions="End"
-                VerticalOptions="End"
-                WidthRequest="50"
-                HeightRequest="50"
-                CornerRadius="20"
-                Margin="10"
-                Clicked="btnAddItem_Clicked"/>
+        <ImageButton AbsoluteLayout.LayoutBounds="0, 1"
+                     AbsoluteLayout.LayoutFlags="PositionProportional"
+                     x:Name="btnAddItem"
+                     Source="add_icon.png"
+                     Padding="14"
+                     BackgroundColor="Orange"
+                     HorizontalOptions="End"
+                     VerticalOptions="End"
+                     WidthRequest="56"
+                     HeightRequest="56"
+                     CornerRadius="28"
+                     Margin="16"
+                     Clicked="btnAddItem_Clicked"/>
     </AbsoluteLayout>
 </ContentPage>

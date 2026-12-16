@@ -342,4 +342,167 @@ public class DatabaseAndBackupTests : IDisposable
         string onDelete = reader["on_delete"]?.ToString() ?? string.Empty;
         Assert.Equal("RESTRICT", onDelete, ignoreCase: true);
     }
+
+    [Fact]
+    public async Task BackupAndRestore_WithWalMode_PreservesAllCommittedDataAndLeavesNoStaleWal()
+    {
+        string liveDbPath = Path.Combine(_tempDir, "wal_live.db");
+        DatabaseInitializer.Initialize(liveDbPath);
+
+        // تفعيل وضع WAL وإضافة بيانات مع إبقاء اتصال مفتوح أثناء النسخ الاحتياطي
+        using (var walConn = new SqliteConnection($"Data Source={liveDbPath};Mode=ReadWrite"))
+        {
+            walConn.Open();
+            using var cmd = walConn.CreateCommand();
+            cmd.CommandText = "PRAGMA journal_mode=WAL;";
+            cmd.ExecuteNonQuery();
+        }
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem
+            {
+                ParentID = 1,
+                Date = new DateTime(2026, 12, 16, 10, 0, 0),
+                Amount = 250.50m,
+                Note = "بيانات WAL"
+            });
+            db.SaveChanges();
+        }
+
+        string backupPath = Path.Combine(_tempDir, "wal_backup.db");
+        var backupResult = await SqliteBackupManager.CreateBackupAsync(liveDbPath, backupPath, "1.3.1", DatabaseInitializer.LatestSchemaVersion);
+        Assert.True(backupResult.Success, backupResult.Message);
+        Assert.True(SchemaComparer.CheckDatabaseIntegrity(backupPath, out _));
+
+        // تعديل قاعدة البيانات الحية ثم استعادة نسخة WAL
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem
+            {
+                ParentID = 2,
+                Date = new DateTime(2026, 12, 16, 12, 0, 0),
+                Amount = 999.00m,
+                Note = "قبل الاستعادة"
+            });
+            db.SaveChanges();
+        }
+
+        var restoreResult = await SqliteBackupManager.RestoreBackupAsync(backupPath, liveDbPath);
+        Assert.True(restoreResult.Success, restoreResult.Message);
+        Assert.False(File.Exists(liveDbPath + "-wal"));
+        Assert.False(File.Exists(liveDbPath + "-shm"));
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            var items = db.DetailItems.ToList();
+            Assert.Single(items);
+            Assert.Equal(250.50m, items[0].Amount);
+            Assert.Equal("بيانات WAL", items[0].Note);
+        }
+    }
+
+    [Fact]
+    public async Task Restore_AbortsImmediatelyWhenSafetyBackupFails_AndPreservesLiveDb()
+    {
+        string liveDbPath = Path.Combine(_tempDir, "safety_fail_live.db");
+        string backupPath = Path.Combine(_tempDir, "safety_fail_backup.db");
+        DatabaseInitializer.Initialize(liveDbPath);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem { ParentID = 1, Date = DateTime.Today, Amount = 120.00m, Note = "حي" });
+            db.SaveChanges();
+        }
+
+        var backup = await SqliteBackupManager.CreateBackupAsync(liveDbPath, backupPath, "1.3.1", DatabaseInitializer.LatestSchemaVersion);
+        Assert.True(backup.Success);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem { ParentID = 2, Date = DateTime.Today, Amount = 300.00m, Note = "جديد" });
+            db.SaveChanges();
+        }
+
+        var hooks = new RestoreTestHooks
+        {
+            BeforeSafetyBackup = () => throw new IOException("Simulated safety backup failure")
+        };
+
+        var result = await SqliteBackupManager.RestoreBackupAsync(backupPath, liveDbPath, hooks);
+        Assert.False(result.Success);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            Assert.Equal(2, db.DetailItems.Count());
+        }
+    }
+
+    [Fact]
+    public async Task Restore_RollsBackToSafetyBackupWhenLiveReplacementFails()
+    {
+        string liveDbPath = Path.Combine(_tempDir, "replace_fail_live.db");
+        string backupPath = Path.Combine(_tempDir, "replace_fail_backup.db");
+        DatabaseInitializer.Initialize(liveDbPath);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem { ParentID = 1, Date = DateTime.Today, Amount = 80.00m, Note = "قديم" });
+            db.SaveChanges();
+        }
+
+        var backup = await SqliteBackupManager.CreateBackupAsync(liveDbPath, backupPath, "1.3.1", DatabaseInitializer.LatestSchemaVersion);
+        Assert.True(backup.Success);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem { ParentID = 2, Date = DateTime.Today, Amount = 450.00m, Note = "بيانات يجب الحفاظ عليها" });
+            db.SaveChanges();
+        }
+
+        var hooks = new RestoreTestHooks
+        {
+            BeforePostRestoreVerify = () => throw new InvalidOperationException("Simulated verification failure after replacement")
+        };
+
+        var result = await SqliteBackupManager.RestoreBackupAsync(backupPath, liveDbPath, hooks);
+        Assert.False(result.Success);
+        Assert.Contains("الرجوع", result.Message);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            Assert.Equal(2, db.DetailItems.Count());
+            Assert.Contains(db.DetailItems, d => d.Amount == 450.00m);
+        }
+    }
+
+    [Fact]
+    public async Task Restore_ReportsManualInterventionAndPreservesSafetyFileWhenRollbackFails()
+    {
+        string liveDbPath = Path.Combine(_tempDir, "rollback_fail_live.db");
+        string backupPath = Path.Combine(_tempDir, "rollback_fail_backup.db");
+        DatabaseInitializer.Initialize(liveDbPath);
+
+        using (var db = new DBContext(liveDbPath))
+        {
+            db.DetailItems.Add(new DetailItem { ParentID = 1, Date = DateTime.Today, Amount = 75.00m, Note = "أصلي" });
+            db.SaveChanges();
+        }
+
+        var backup = await SqliteBackupManager.CreateBackupAsync(liveDbPath, backupPath, "1.3.1", DatabaseInitializer.LatestSchemaVersion);
+        Assert.True(backup.Success);
+
+        var hooks = new RestoreTestHooks
+        {
+            BeforeLiveReplace = () => throw new IOException("Simulated live replace error"),
+            BeforeSafetyRollback = () => throw new IOException("Simulated rollback error")
+        };
+
+        var result = await SqliteBackupManager.RestoreBackupAsync(backupPath, liveDbPath, hooks);
+        Assert.False(result.Success);
+        Assert.Contains("تدخل يدوي", result.Message);
+
+        var safetyFiles = Directory.GetFiles(_tempDir, "ExpenseDB_auto_before_restore_*.bak");
+        Assert.Single(safetyFiles);
+    }
 }
