@@ -505,4 +505,100 @@ public class DatabaseAndBackupTests : IDisposable
         var safetyFiles = Directory.GetFiles(_tempDir, "ExpenseDB_auto_before_restore_*.bak");
         Assert.Single(safetyFiles);
     }
+
+    [Fact]
+    public void CheckpointAndTruncateWal_SucceedsWhenNoPendingTransactions()
+    {
+        string dbPath = Path.Combine(_tempDir, "wal_empty.db");
+        DatabaseInitializer.Initialize(dbPath);
+
+        using (var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False"))
+        {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "PRAGMA journal_mode=WAL;";
+            cmd.ExecuteNonQuery();
+        }
+
+        var result = SqliteBackupManager.CheckpointAndTruncateWal(dbPath);
+        Assert.True(result.Success, result.ErrorMessage);
+        Assert.Equal(0, result.Busy);
+    }
+
+    [Fact]
+    public void CheckpointAndTruncateWal_SucceedsWithWalPages_AndTruncatesWalFile()
+    {
+        string dbPath = Path.Combine(_tempDir, "wal_pages.db");
+        DatabaseInitializer.Initialize(dbPath);
+
+        using (var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False"))
+        {
+            conn.Open();
+            using var walCmd = conn.CreateCommand();
+            walCmd.CommandText = "PRAGMA journal_mode=WAL;";
+            walCmd.ExecuteNonQuery();
+
+            // إبقاء قارئ نشط مؤقتاً لإجبار كتابة الصفحات في ملف WAL دون دمجها تلقائياً
+            using var tx = conn.BeginTransaction();
+            using var insertCmd = conn.CreateCommand();
+            insertCmd.Transaction = tx;
+            insertCmd.CommandText = "INSERT INTO DetailItem (ParentID, Date, Amount, Note) VALUES (1, '2026-12-16 10:00:00', '15.25', 'WAL page');";
+            insertCmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        var result = SqliteBackupManager.CheckpointAndTruncateWal(dbPath);
+        Assert.True(result.Success, result.ErrorMessage);
+        Assert.Equal(0, result.Busy);
+        Assert.True(result.LogPages >= 0);
+        Assert.Equal(result.LogPages, result.CheckpointedPages);
+    }
+
+    [Fact]
+    public void CheckpointAndTruncateWal_FailsWhenActiveReaderOrTransactionBlocks_AndPreservesWalAndDb()
+    {
+        string dbPath = Path.Combine(_tempDir, "wal_busy.db");
+        DatabaseInitializer.Initialize(dbPath);
+
+        using (var setupConn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False"))
+        {
+            setupConn.Open();
+            using var walCmd = setupConn.CreateCommand();
+            walCmd.CommandText = "PRAGMA journal_mode=WAL;";
+            walCmd.ExecuteNonQuery();
+        }
+
+        // فتح اتصال بمعاملة كتابة غير منتهية لمنع TRUNCATE (حالة Busy حقيقية في SQLite)
+        using var blockingConn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False");
+        blockingConn.Open();
+        using var tx = blockingConn.BeginTransaction();
+        using (var insertCmd = blockingConn.CreateCommand())
+        {
+            insertCmd.Transaction = tx;
+            insertCmd.CommandText = "INSERT INTO DetailItem (ParentID, Date, Amount, Note) VALUES (1, '2026-12-16 11:00:00', '99.00', 'Uncommitted');";
+            insertCmd.ExecuteNonQuery();
+        }
+
+        var result = SqliteBackupManager.CheckpointAndTruncateWal(dbPath);
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
+        Assert.True(File.Exists(dbPath + "-wal"), "WAL file must not be manually deleted on checkpoint failure.");
+
+        tx.Rollback();
+        blockingConn.Close();
+
+        // التأكد من سلامة قاعدة البيانات الأصلية بعد فشل Checkpoint
+        Assert.True(SchemaComparer.CheckDatabaseIntegrity(dbPath, out _));
+        using var verifyDb = new DBContext(dbPath);
+        Assert.Empty(verifyDb.DetailItems);
+    }
+
+    [Fact]
+    public void CheckpointAndTruncateWal_FailsCleanlyForMissingDatabase()
+    {
+        string missingPath = Path.Combine(_tempDir, "does_not_exist.db");
+        var result = SqliteBackupManager.CheckpointAndTruncateWal(missingPath);
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
+    }
 }

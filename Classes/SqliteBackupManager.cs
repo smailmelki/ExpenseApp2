@@ -10,6 +10,8 @@ public record BackupMetadata(string AppVersion, string SchemaVersion, DateTime B
 
 public record BackupOperationResult(bool Success, string? FilePath, string Message, BackupMetadata? Metadata = null);
 
+public record WalCheckpointResult(bool Success, int Busy, int LogPages, int CheckpointedPages, string? ErrorMessage = null);
+
 public sealed class RestoreTestHooks
 {
     public Action? AfterTempChecks { get; init; }
@@ -119,7 +121,10 @@ public static class SqliteBackupManager
 
                 var metadata = new BackupMetadata(appVersion, schemaVersion, DateTime.UtcNow);
                 WriteBackupMetadata(tempFile, metadata);
-                CheckpointAndTruncateWal(tempFile);
+
+                var checkpoint = CheckpointAndTruncateWal(tempFile);
+                if (!checkpoint.Success)
+                    return new BackupOperationResult(false, null, checkpoint.ErrorMessage ?? "فشل إكمال معالجة WAL للنسخة الاحتياطية.");
 
                 if (!SchemaComparer.ValidateBackupSchema(tempFile, out string? integrityError))
                     return new BackupOperationResult(false, null, integrityError ?? "فشل التحقق من سلامة النسخة الاحتياطية.");
@@ -199,7 +204,9 @@ public static class SqliteBackupManager
 
                 // 6. تشغيل الفحوص اللازمة على قاعدة البيانات المستعادة المؤقتة
                 DatabaseInitializer.Initialize(tempRestorePath);
-                CheckpointAndTruncateWal(tempRestorePath);
+                var tempCheckpoint = CheckpointAndTruncateWal(tempRestorePath);
+                if (!tempCheckpoint.Success)
+                    return new BackupOperationResult(false, null, tempCheckpoint.ErrorMessage ?? "فشل إكمال معالجة WAL للنسخة المؤقتة.");
 
                 if (!SchemaComparer.CheckDatabaseIntegrity(tempRestorePath, out string? postUpgradeError))
                     return new BackupOperationResult(false, null, postUpgradeError ?? "فشل التحقق من سلامة النسخة بعد الترقية.");
@@ -228,7 +235,9 @@ public static class SqliteBackupManager
                         safetyConn.Open();
                         currentConn.BackupDatabase(safetyConn);
 
-                        CheckpointAndTruncateWal(autoSafetyBackupPath);
+                        var safetyCheckpoint = CheckpointAndTruncateWal(autoSafetyBackupPath);
+                        if (!safetyCheckpoint.Success)
+                            throw new InvalidOperationException(safetyCheckpoint.ErrorMessage ?? "فشل معالجة WAL لنسخة الأمان.");
                         if (!SchemaComparer.CheckDatabaseIntegrity(autoSafetyBackupPath, out string? safetyError))
                             throw new InvalidOperationException(safetyError ?? "فشل التحقق من سلامة نسخة الأمان.");
                     }
@@ -273,7 +282,15 @@ public static class SqliteBackupManager
                 }
 
                 SqliteConnection.ClearAllPools();
-                CheckpointAndTruncateWal(targetDbPath);
+                var liveCheckpoint = CheckpointAndTruncateWal(targetDbPath);
+                if (!liveCheckpoint.Success)
+                {
+                    return HandleFailedLiveReplacement(
+                        autoSafetyBackupPath,
+                        targetDbPath,
+                        liveCheckpoint.ErrorMessage ?? "فشل إكمال معالجة WAL بعد الاستعادة.",
+                        hooks);
+                }
                 SqliteConnection.ClearAllPools();
 
                 return new BackupOperationResult(true, targetDbPath, "تمت استعادة النسخة الاحتياطية بنجاح.", metadata);
@@ -401,19 +418,46 @@ public static class SqliteBackupManager
         }
     }
 
-    private static void CheckpointAndTruncateWal(string dbPath)
+    public static WalCheckpointResult CheckpointAndTruncateWal(string dbPath)
     {
+        if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
+            return new WalCheckpointResult(false, -1, -1, -1, "ملف قاعدة البيانات غير موجود لتنفيذ Checkpoint.");
+
         try
         {
             using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False");
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-            cmd.ExecuteNonQuery();
+            using var reader = cmd.ExecuteReader();
+
+            if (!reader.Read())
+                return new WalCheckpointResult(false, -1, -1, -1, "لم تُرجع SQLite نتيجة من PRAGMA wal_checkpoint(TRUNCATE).");
+
+            int busy = reader.GetInt32(0);
+            int log = reader.GetInt32(1);
+            int checkpointed = reader.GetInt32(2);
+
+            if (busy != 0)
+            {
+                string msg = $"قاعدة البيانات مشغولة (busy={busy}, log={log}, checkpointed={checkpointed})؛ تعذر إكمال معالجة WAL.";
+                Debug.WriteLine($"CheckpointAndTruncateWal busy for '{dbPath}': {msg}");
+                return new WalCheckpointResult(false, busy, log, checkpointed, msg);
+            }
+
+            if (log >= 0 && checkpointed < log)
+            {
+                string msg = $"لم تتم معالجة جميع صفحات WAL (log={log}, checkpointed={checkpointed}).";
+                Debug.WriteLine($"CheckpointAndTruncateWal incomplete for '{dbPath}': {msg}");
+                return new WalCheckpointResult(false, busy, log, checkpointed, msg);
+            }
+
+            return new WalCheckpointResult(true, busy, log, checkpointed);
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"CheckpointAndTruncateWal skipped: {ex.Message}");
+            Debug.WriteLine($"CheckpointAndTruncateWal failed for '{dbPath}': {ex}");
+            return new WalCheckpointResult(false, -1, -1, -1, $"فشل تنفيذ wal_checkpoint: {ex.Message}");
         }
     }
 
