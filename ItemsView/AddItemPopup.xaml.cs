@@ -5,21 +5,23 @@ using CommunityToolkit.Maui.Views;
 using ExpenseApp.Classes;
 using ExpenseApp.Models;
 using ExpenseApp.Resources.languag;
+using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseApp.ItemsView;
 
 public partial class AddItemPopup : Popup<DetailItem?>
 {
+    private const int MaxNoteLength = 100;
     readonly DetailItem detailItem;
     readonly bool _isEditMode;
+    private bool _isBusy;
 
     public AddItemPopup()
     {
         InitializeComponent();
-        if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
-            borderContainer.FlowDirection = FlowDirection.RightToLeft;
-        else
-            borderContainer.FlowDirection = FlowDirection.LeftToRight;
+        borderContainer.FlowDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
 
         LoadCategories();
         detailItem = new DetailItem();
@@ -29,10 +31,9 @@ public partial class AddItemPopup : Popup<DetailItem?>
     public AddItemPopup(DetailItem detail)
     {
         InitializeComponent();
-        if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
-            borderContainer.FlowDirection = FlowDirection.RightToLeft;
-        else
-            borderContainer.FlowDirection = FlowDirection.LeftToRight;
+        borderContainer.FlowDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
 
         btnAdd.Text = AppResource.btnSave;
         LoadCategories();
@@ -44,15 +45,29 @@ public partial class AddItemPopup : Popup<DetailItem?>
     private void LoadCategories()
     {
         using var db = new DBContext();
-        PkrCat.ItemsSource = db.TreeItems.ToList();
+        var categories = db.TreeItems.AsNoTracking().OrderBy(t => t.ID).ToList();
+        PkrCat.ItemsSource = categories;
+        if (categories.Count == 0)
+        {
+            btnAdd.IsEnabled = false;
+        }
     }
 
     private async void btnAdd_Clicked(object sender, EventArgs e)
     {
-        if (await IsDataValid())
+        if (_isBusy) return;
+        _isBusy = true;
+        try
         {
-            SetData();
-            await CloseAsync(detailItem);
+            if (await IsDataValid())
+            {
+                SetData();
+                await CloseAsync(detailItem);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 
@@ -100,9 +115,13 @@ public partial class AddItemPopup : Popup<DetailItem?>
             await Toast.Make(AppResource.msg_error3, ToastDuration.Short, 14).Show();
             return false;
         }
-        if (!string.IsNullOrWhiteSpace(TxtNote.Text) && TxtNote.Text.Length > 12)
+        if (!string.IsNullOrWhiteSpace(TxtNote.Text) && TxtNote.Text.Trim().Length > MaxNoteLength)
         {
-            await Toast.Make(AppResource.msg_Text_Length, ToastDuration.Short, 14).Show();
+            bool isArabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("ar", StringComparison.OrdinalIgnoreCase);
+            string msg = isArabic
+                ? $"الملاحظة يجب ألا تتجاوز {MaxNoteLength} حرفاً."
+                : $"Note must be {MaxNoteLength} characters or fewer.";
+            await Toast.Make(msg, ToastDuration.Short, 14).Show();
             return false;
         }
         return true;

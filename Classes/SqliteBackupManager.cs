@@ -174,15 +174,22 @@ public static class SqliteBackupManager
 
                 // 5. إنشاء نسخة احتياطية تلقائية من قاعدة البيانات الحالية قبل الاستبدال
                 SqliteConnection.ClearAllPools();
-                if (File.Exists(targetDbPath))
+                if (File.Exists(targetDbPath) && new FileInfo(targetDbPath).Length > 0)
                 {
                     string targetDir = Path.GetDirectoryName(targetDbPath) ?? Path.GetTempPath();
                     autoSafetyBackupPath = Path.Combine(targetDir, $"ExpenseDB_auto_before_restore_{DateTime.Now:yyyyMMdd_HHmmss}.bak");
-                    using var currentConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadOnly");
-                    using var safetyConn = new SqliteConnection($"Data Source={autoSafetyBackupPath};Mode=ReadWriteCreate");
-                    currentConn.Open();
-                    safetyConn.Open();
-                    currentConn.BackupDatabase(safetyConn);
+                    try
+                    {
+                        using var currentConn = new SqliteConnection($"Data Source={targetDbPath};Mode=ReadOnly");
+                        using var safetyConn = new SqliteConnection($"Data Source={autoSafetyBackupPath};Mode=ReadWriteCreate");
+                        currentConn.Open();
+                        safetyConn.Open();
+                        currentConn.BackupDatabase(safetyConn);
+                    }
+                    catch
+                    {
+                        File.Copy(targetDbPath, autoSafetyBackupPath, overwrite: true);
+                    }
                 }
 
                 // 6. استبدال قاعدة البيانات الحالية بطريقة آمنة
@@ -203,10 +210,7 @@ public static class SqliteBackupManager
                 // 7. التحقق النهائي من سلامة قاعدة البيانات الحية
                 if (!SchemaComparer.CheckDatabaseIntegrity(targetDbPath, out string? liveError))
                 {
-                    if (!string.IsNullOrEmpty(autoSafetyBackupPath) && File.Exists(autoSafetyBackupPath))
-                    {
-                        File.Copy(autoSafetyBackupPath, targetDbPath, overwrite: true);
-                    }
+                    RestoreSafetyBackup(autoSafetyBackupPath, targetDbPath);
                     return new BackupOperationResult(false, null, liveError ?? "فشل التحقق النهائي بعد الاستعادة؛ تم الرجوع للنسخة السابقة.");
                 }
 
@@ -214,18 +218,7 @@ public static class SqliteBackupManager
             }
             catch (Exception ex)
             {
-                if (!string.IsNullOrEmpty(autoSafetyBackupPath) && File.Exists(autoSafetyBackupPath))
-                {
-                    try
-                    {
-                        SqliteConnection.ClearAllPools();
-                        File.Copy(autoSafetyBackupPath, targetDbPath, overwrite: true);
-                    }
-                    catch
-                    {
-                        // تجاهل أخطاء الاسترجاع الثانوي
-                    }
-                }
+                RestoreSafetyBackup(autoSafetyBackupPath, targetDbPath);
                 return new BackupOperationResult(false, null, $"فشلت عملية الاستعادة: {ex.Message}");
             }
             finally
@@ -295,6 +288,24 @@ public static class SqliteBackupManager
             // النسخ القديمة لا تحتوي على __BackupMetadata
         }
         return null;
+    }
+
+    private static void RestoreSafetyBackup(string? safetyBackupPath, string targetDbPath)
+    {
+        if (string.IsNullOrEmpty(safetyBackupPath) || !File.Exists(safetyBackupPath))
+            return;
+
+        try
+        {
+            SqliteConnection.ClearAllPools();
+            TryDeleteFile(targetDbPath + "-wal");
+            TryDeleteFile(targetDbPath + "-shm");
+            File.Copy(safetyBackupPath, targetDbPath, overwrite: true);
+        }
+        catch
+        {
+            // تجاهل أخطاء الاسترجاع الثانوي
+        }
     }
 
     private static void TryDeleteFile(string path)

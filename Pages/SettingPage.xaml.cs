@@ -16,8 +16,9 @@ namespace ExpenseApp.Pages;
 public partial class SettingPage : ContentPage
 {
     CultureManeger cultureManeger = new CultureManeger();
-    string NotifyTime = string.Empty;
+    string NotifyTime = "3";
     int _tapCount;
+    bool _isBusy;
     private readonly INotificationService _notificationService;
     public SettingPage(INotificationService notificationService)
 	{
@@ -42,14 +43,17 @@ public partial class SettingPage : ContentPage
             CurrencyPicker.SelectedIndex = CurrencyPicker.ItemsSource.Cast<Currency>().ToList().FindIndex(c => c.Culture == Tools.MyCultureInfo);
             SwNotify.IsToggled = Tools.Notify;
             lblCaruncy2.Text = Tools.currency;
+            NotifyTime = string.IsNullOrWhiteSpace(Tools.NotifyTime) ? "3" : Tools.NotifyTime;
+            btn3.IsEnabled = btn6.IsEnabled = btn12.IsEnabled = SwNotify.IsToggled;
+            lblVersion.Text = $"v{AppInfo.Current.VersionString} ({AppInfo.Current.BuildString})";
 
-            btn3.TextColor = Tools.NotifyTime == btn3.tag ? Colors.Black : Colors.White;
-            btn6.TextColor = Tools.NotifyTime == btn6.tag ? Colors.Black : Colors.White;
-            btn12.TextColor = Tools.NotifyTime == btn12.tag ? Colors.Black : Colors.White;
+            btn3.TextColor = NotifyTime == btn3.tag ? Colors.Black : Colors.White;
+            btn6.TextColor = NotifyTime == btn6.tag ? Colors.Black : Colors.White;
+            btn12.TextColor = NotifyTime == btn12.tag ? Colors.Black : Colors.White;
 
-            btn3.BackgroundColor = Tools.NotifyTime == btn3.tag ? Colors.White : Colors.Gray;
-            btn6.BackgroundColor = Tools.NotifyTime == btn6.tag ? Colors.White : Colors.Gray;
-            btn12.BackgroundColor = Tools.NotifyTime == btn12.tag ? Colors.White : Colors.Gray;
+            btn3.BackgroundColor = NotifyTime == btn3.tag ? Colors.White : Colors.Gray;
+            btn6.BackgroundColor = NotifyTime == btn6.tag ? Colors.White : Colors.Gray;
+            btn12.BackgroundColor = NotifyTime == btn12.tag ? Colors.White : Colors.Gray;
 
         }
         catch (Exception ex)
@@ -68,7 +72,16 @@ public partial class SettingPage : ContentPage
 
     private async void btnItems_Clicked(object sender, EventArgs e)
     {
-        await Navigation.PushAsync(new CatigoryPage());
+        if (_isBusy) return;
+        _isBusy = true;
+        try
+        {
+            await Navigation.PushAsync(new CatigoryPage());
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private void SwitchMode_Toggled(object sender, ToggledEventArgs e)
@@ -112,13 +125,11 @@ public partial class SettingPage : ContentPage
         }
 
         Tools.Amount = AmountHelper.FormatInputAmount(parsedBudget);
-        if (CurrencyPicker.SelectedItem != null)
+        if (CurrencyPicker.SelectedItem is Currency currency)
         {
-            if (CurrencyPicker.SelectedItem is Currency currency)
-            {
-                Tools.currency = currency.Symbol ?? "د.ج";
-                Tools.MyCultureInfo = currency.Culture ?? "ar-DZ";
-            }
+            Tools.currency = currency.Symbol ?? "د.ج";
+            Tools.MyCultureInfo = currency.Culture ?? "ar-DZ";
+            lblCaruncy2.Text = Tools.currency;
         }
         Tools.SaveAmount();
         await Toast.Make(AppResource.msg_Saved, ToastDuration.Short, 14).Show();
@@ -131,31 +142,40 @@ public partial class SettingPage : ContentPage
     /// <param name="e"></param>
     private async void btnBackUp_Clicked(object sender, EventArgs e)
     {
-        string? backupFolder = await SqliteBackupManager.PickBackupFolderAsync();
-        if (string.IsNullOrEmpty(backupFolder))
+        if (_isBusy) return;
+        _isBusy = true;
+        try
         {
-            await Toast.Make(AppResource.msg_BackUp1).Show();
-            return;
-        }
+            string? backupFolder = await SqliteBackupManager.PickBackupFolderAsync();
+            if (string.IsNullOrEmpty(backupFolder))
+            {
+                await Toast.Make(AppResource.msg_BackUp1).Show();
+                return;
+            }
 
-        string backupPath = SqliteBackupManager.GetUniqueBackupFilePath(backupFolder);
-        string databasePath = DatabasePathHelper.GetDatabasePath();
-        string schemaVersion;
-        using (var context = new DBContext())
+            string backupPath = SqliteBackupManager.GetUniqueBackupFilePath(backupFolder);
+            string databasePath = DatabasePathHelper.GetDatabasePath();
+            string schemaVersion;
+            using (var context = new DBContext())
+            {
+                schemaVersion = DatabaseInitializer.GetCurrentSchemaVersion(context);
+            }
+
+            var result = await SqliteBackupManager.CreateBackupAsync(
+                databasePath,
+                backupPath,
+                AppInfo.Current.VersionString,
+                schemaVersion);
+
+            if (result.Success)
+                await DisplayAlertAsync(AppResource.msg_BackUp2, Path.GetFileName(result.FilePath ?? backupPath), "OK");
+            else
+                await DisplayAlertAsync(AppResource.Msg_BackUp3, result.Message, "OK");
+        }
+        finally
         {
-            schemaVersion = DatabaseInitializer.GetCurrentSchemaVersion(context);
+            _isBusy = false;
         }
-
-        var result = await SqliteBackupManager.CreateBackupAsync(
-            databasePath,
-            backupPath,
-            AppInfo.Current.VersionString,
-            schemaVersion);
-
-        if (result.Success)
-            await DisplayAlertAsync(AppResource.msg_BackUp2, Path.GetFileName(result.FilePath ?? backupPath), "OK");
-        else
-            await DisplayAlertAsync(AppResource.Msg_BackUp3, result.Message, "OK");
     }
 
     /// <summary>
@@ -165,17 +185,30 @@ public partial class SettingPage : ContentPage
     /// <param name="e"></param>
     private async void btnRestor_Clicked(object sender, EventArgs e)
     {
-        var backupPath = await SqliteBackupManager.PickBackupFileAsync();
-        if (string.IsNullOrEmpty(backupPath))
-        {
-            await Toast.Make(AppResource.msg_Restor1).Show();
-            return;
-        }
-
-        string databasePath = DatabasePathHelper.GetDatabasePath();
-
+        if (_isBusy) return;
+        _isBusy = true;
         try
         {
+            var backupPath = await SqliteBackupManager.PickBackupFileAsync();
+            if (string.IsNullOrEmpty(backupPath))
+            {
+                await Toast.Make(AppResource.msg_Restor1).Show();
+                return;
+            }
+
+            bool isArabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("ar", StringComparison.OrdinalIgnoreCase);
+            bool confirm = await DisplayAlertAsync(
+                isArabic ? "تأكيد الاستعادة" : "Confirm Restore",
+                isArabic
+                    ? "سيتم استبدال قاعدة البيانات الحالية بالنسخة المختارة (مع أخذ نسخة أمان تلقائية قبل الاستبدال). هل تريد المتابعة؟"
+                    : "The current database will be replaced by the selected backup (an automatic safety backup will be created first). Continue?",
+                AppResource.lblYes,
+                AppResource.lblNo);
+
+            if (!confirm)
+                return;
+
+            string databasePath = DatabasePathHelper.GetDatabasePath();
             var result = await SqliteBackupManager.RestoreBackupAsync(backupPath, databasePath);
             if (result.Success)
             {
@@ -191,6 +224,10 @@ public partial class SettingPage : ContentPage
         catch
         {
             await Toast.Make(AppResource.msg_Restor5).Show();
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 
@@ -273,9 +310,8 @@ public partial class SettingPage : ContentPage
     private async void btnNotify_ClickedAsync(object sender, EventArgs e)
     {
         // التحقق من اختيار وقت التنبيه إذا كان التبديل مفعلاً
-        if (SwNotify.IsToggled && NotifyTime == null)
+        if (SwNotify.IsToggled && string.IsNullOrWhiteSpace(NotifyTime))
         {
-
             await Toast.Make(AppResource.msg_NotifyTime, ToastDuration.Short, 14).Show();
             return;
         }
@@ -289,17 +325,9 @@ public partial class SettingPage : ContentPage
         // إلغاء جميع الإشعارات الحالية
         _notificationService.CancelAll();
 
-        if (SwNotify.IsToggled)
+        if (SwNotify.IsToggled && double.TryParse(NotifyTime, NumberStyles.Any, CultureInfo.InvariantCulture, out double hours) && hours > 0)
         {
-            double Hours;
-            // تحديد عدد الساعات بناءً على اختيار المستخدم
-            if (double.TryParse(NotifyTime, out Hours))
-                Hours = double.Parse(NotifyTime);
-            if (Hours > 0)
-            {
-                // جدولة الإشعار بناءً على الوقت المختار
-                ScheduleNotificationEveryHours(Hours);
-            }
+            ScheduleNotificationEveryHours(hours);
         }
 #endif
 
@@ -356,12 +384,10 @@ public partial class SettingPage : ContentPage
 
     private async void ScheduleNotificationEveryHours(double hoursN)
     {
-        // إنشاء معرف فريد للإشعار
-        var notificationId = (int)DateTime.Now.Ticks;
-        // إعداد الإشعار
+        const int reminderNotificationId = 1001;
         var notification = new NotificationRequest
         {
-            NotificationId = notificationId,
+            NotificationId = reminderNotificationId,
             CategoryType = NotificationCategoryType.Alarm,
             Title = AppResource.lblreminder,
             Description = AppResource.msgreminder,

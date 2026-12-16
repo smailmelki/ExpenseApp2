@@ -7,28 +7,39 @@
                xmlns:Toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
                x:TypeArguments="models:TreeItem"
                BackgroundColor="Transparent">
-    <Border BackgroundColor="Gray" x:Name="borderContainer" WidthRequest="270" HeightRequest="210">
+    <Border BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+            Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}"
+            StrokeThickness="1"
+            x:Name="borderContainer"
+            MinimumWidthRequest="280"
+            MaximumWidthRequest="340"
+            VerticalOptions="Center">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="20" />
         </Border.StrokeShape>
-        <VerticalStackLayout Spacing="10" Padding="10">
+        <VerticalStackLayout Spacing="12" Padding="16">
             <Label 
                    x:Name="lblTitle"
                    Text="{x:Static lang:AppResource.lblAddItem}"
+                   FontSize="17"
+                   FontAttributes="Bold"
                    VerticalOptions="Center" 
-                   HorizontalOptions="End"
-                   Margin="10"/>
-            <Grid ColumnDefinitions="*,50" ColumnSpacing="10" RowDefinitions="50">
-                <Entry Grid.Column="0" x:Name="txtItemTitle" Placeholder="{x:Static lang:AppResource.Name}" PlaceholderColor="White" TextColor="Black" FontSize="14"/>
-                <BoxView Grid.Column="1" x:Name="boxColor" CornerRadius="50" BackgroundColor="Transparent"/>
+                   HorizontalOptions="Start"/>
+            <Grid ColumnDefinitions="*,46" ColumnSpacing="10" RowDefinitions="46">
+                <Entry Grid.Column="0" x:Name="txtItemTitle" Placeholder="{x:Static lang:AppResource.Name}" MaxLength="20"
+                       TextColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"
+                       PlaceholderColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}" FontSize="14"/>
+                <BoxView Grid.Column="1" x:Name="boxColor" CornerRadius="23" BackgroundColor="Transparent"/>
             </Grid>
-            <Button x:Name="btnColor" Text="{x:Static lang:AppResource.btnEditColor}" WidthRequest="110" 
-                    MinimumHeightRequest="30" HeightRequest="30" Padding="0" Clicked="btnColor_Clicked"/>
-            <Grid ColumnDefinitions="1.4*,*,*" ColumnSpacing="5">
-                <Button Grid.Column="1" x:Name="btnCancel" Text="{x:Static lang:AppResource.btnCancel}" Clicked="btnCancel_Clicked" WidthRequest="70"
-                        MinimumHeightRequest="30" HeightRequest="30" Padding="0"/>
-                <Button Grid.Column="2" x:Name="btnSave" Text="{x:Static lang:AppResource.btnAdd}" Clicked="btnSave_Clicked" WidthRequest="70" 
-                        MinimumHeightRequest="30" HeightRequest="30" Padding="0"/>
+            <Button x:Name="btnColor" Text="{x:Static lang:AppResource.btnEditColor}" HorizontalOptions="Start"
+                    MinimumHeightRequest="34" HeightRequest="34" Padding="14,0" CornerRadius="17" Clicked="btnColor_Clicked"/>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Button Grid.Column="1" x:Name="btnCancel" Text="{x:Static lang:AppResource.btnCancel}" Clicked="btnCancel_Clicked"
+                        MinimumWidthRequest="80" MinimumHeightRequest="36" HeightRequest="36" Padding="12,0" CornerRadius="18"
+                        BackgroundColor="{StaticResource Gray500}" TextColor="White"/>
+                <Button Grid.Column="2" x:Name="btnSave" Text="{x:Static lang:AppResource.btnAdd}" Clicked="btnSave_Clicked"
+                        MinimumWidthRequest="80" MinimumHeightRequest="36" HeightRequest="36" Padding="12,0" CornerRadius="18"
+                        BackgroundColor="Orange" TextColor="White"/>
             </Grid>
         </VerticalStackLayout>
     </Border>    

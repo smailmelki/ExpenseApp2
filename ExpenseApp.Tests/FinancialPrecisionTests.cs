@@ -1,5 +1,6 @@
 using System.Globalization;
 using ExpenseApp.Classes;
+using ExpenseApp.Models;
 using Xunit;
 
 namespace ExpenseApp.Tests;
@@ -67,5 +68,45 @@ public class FinancialPrecisionTests
         Assert.Equal(0m, zero);
         Assert.Equal(0m, AmountHelper.ParseBudget("invalid"));
         Assert.Equal(1500.75m, AmountHelper.ParseBudget("1500,75"));
+    }
+
+    [Fact]
+    public void ExpenseSummaryLogic_ComputesExactDayMonthYearTotalsAndDynamicYears()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ExpenseSummaryTests_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string dbPath = Path.Combine(tempDir, "summary.db");
+
+        try
+        {
+            DatabaseInitializer.Initialize(dbPath);
+            using (var db = new DBContext(dbPath))
+            {
+                db.DetailItems.AddRange(
+                    new DetailItem { ParentID = 1, Date = new DateTime(2023, 5, 10, 9, 0, 0), Amount = 10.10m, Note = "أ" },
+                    new DetailItem { ParentID = 1, Date = new DateTime(2026, 12, 16, 10, 0, 0), Amount = 0.10m, Note = "ب" },
+                    new DetailItem { ParentID = 2, Date = new DateTime(2026, 12, 16, 18, 0, 0), Amount = 0.20m, Note = "ج" },
+                    new DetailItem { ParentID = 3, Date = new DateTime(2026, 12, 1, 12, 0, 0), Amount = 99.70m, Note = "د" },
+                    new DetailItem { ParentID = 4, Date = new DateTime(2026, 1, 15, 12, 0, 0), Amount = 100.00m, Note = "هـ" }
+                );
+                db.SaveChanges();
+            }
+
+            using (var db = new DBContext(dbPath))
+            {
+                Assert.Equal(0.30m, ExpenseSummaryLogic.GetDayTotal(db, new DateTime(2026, 12, 16)));
+                Assert.Equal(100.00m, ExpenseSummaryLogic.GetMonthTotal(db, 2026, 12));
+                Assert.Equal(200.00m, ExpenseSummaryLogic.GetYearTotal(db, 2026));
+
+                var years = ExpenseSummaryLogic.GetAvailableYears(db, new DateTime(2026, 12, 16));
+                Assert.Equal([2026, 2023], years);
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempDir))
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
     }
 }

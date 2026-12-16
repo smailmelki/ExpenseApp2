@@ -121,9 +121,9 @@
             <Border StrokeShape="RoundRectangle 20,20,20,20"
                      Padding="15"
                      Margin="10">
-                <VerticalStackLayout>
-                    <Label Text="** Developed by Smail Melki **" HorizontalOptions="Center"  FontSize="Caption"/>
-                    <Label Text="** version 1.2.3 **" HorizontalOptions="Center"  FontSize="Caption"/>
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="** Developed by Smail Melki **" HorizontalOptions="Center" FontSize="Caption"/>
+                    <Label x:Name="lblVersion" Text="v1.3.1" HorizontalOptions="Center" FontSize="Caption"/>
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>

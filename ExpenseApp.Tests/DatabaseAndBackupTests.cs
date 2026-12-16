@@ -259,4 +259,87 @@ public class DatabaseAndBackupTests : IDisposable
             Assert.Equal("محمي", items[0].Note);
         }
     }
+
+    [Fact]
+    public void CategoryDelete_IsRestrictedWhenExpensesExist_AndNeverCascades()
+    {
+        string dbPath = Path.Combine(_tempDir, "restrict_delete.db");
+        DatabaseInitializer.Initialize(dbPath);
+
+        using (var db = new DBContext(dbPath))
+        {
+            db.DetailItems.Add(new DetailItem
+            {
+                ParentID = 1,
+                Date = DateTime.Today,
+                Amount = 55.25m,
+                Note = "مصروف محمي"
+            });
+            db.SaveChanges();
+
+            // التحقق من منطق التطبيق: منع حذف التصنيف المرتبط بمصروفات
+            var deleteBlocked = CategoryLogic.TryDeleteCategory(db, 1);
+            Assert.False(deleteBlocked.Success);
+            Assert.Equal(1, deleteBlocked.LinkedExpenseCount);
+
+            // التحقق من قيد قاعدة البيانات نفسه (FOREIGN KEY ON DELETE RESTRICT)
+            var category = db.TreeItems.Find(1)!;
+            Assert.Throws<InvalidOperationException>(() => db.TreeItems.Remove(category));
+        }
+
+        // التحقق من قيد قاعدة البيانات نفسها (FOREIGN KEY ON DELETE RESTRICT) في سياق جديد غير متتبع
+        using (var db2 = new DBContext(dbPath))
+        {
+            var category = db2.TreeItems.Find(1)!;
+            db2.TreeItems.Remove(category);
+            Assert.Throws<DbUpdateException>(() => db2.SaveChanges());
+        }
+
+        // التأكد من بقاء التصنيف والمصروف سليمين في قاعدة البيانات
+        using (var verifyDb = new DBContext(dbPath))
+        {
+            Assert.NotNull(verifyDb.TreeItems.Find(1));
+            var expenses = verifyDb.DetailItems.Where(d => d.ParentID == 1).ToList();
+            Assert.Single(expenses);
+            Assert.Equal(55.25m, expenses[0].Amount);
+
+            // حذف التصنيف الفارغ (بدون مصروفات) ينجح
+            var deleteEmpty = CategoryLogic.TryDeleteCategory(verifyDb, 2);
+            Assert.True(deleteEmpty.Success);
+            Assert.Null(verifyDb.TreeItems.Find(2));
+        }
+    }
+
+    [Fact]
+    public void CategoryValidation_RejectsEmptyTooLongAndDuplicateTitles()
+    {
+        string dbPath = Path.Combine(_tempDir, "cat_validation.db");
+        DatabaseInitializer.Initialize(dbPath);
+
+        using var db = new DBContext(dbPath);
+
+        Assert.False(CategoryLogic.ValidateTitle(db, "").IsValid);
+        Assert.False(CategoryLogic.ValidateTitle(db, "   ").IsValid);
+        Assert.False(CategoryLogic.ValidateTitle(db, new string('أ', 21)).IsValid);
+        Assert.False(CategoryLogic.ValidateTitle(db, "طعام").IsValid);
+        Assert.True(CategoryLogic.ValidateTitle(db, "طعام", editingCategoryId: 1).IsValid);
+        Assert.True(CategoryLogic.ValidateTitle(db, "  سفر  ").IsValid);
+    }
+
+    [Fact]
+    public void Migration_ConfiguresForeignKeyOnDeleteRestrict()
+    {
+        string dbPath = Path.Combine(_tempDir, "fk_restrict_pragma.db");
+        DatabaseInitializer.Initialize(dbPath);
+
+        using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly");
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA foreign_key_list('DetailItem');";
+        using var reader = cmd.ExecuteReader();
+
+        Assert.True(reader.Read());
+        string onDelete = reader["on_delete"]?.ToString() ?? string.Empty;
+        Assert.Equal("RESTRICT", onDelete, ignoreCase: true);
+    }
 }

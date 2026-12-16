@@ -22,9 +22,12 @@
     <Compile Include="..\Models\DatabaseInitializer.cs" Link="AppCode\Models\DatabaseInitializer.cs" />
     <Compile Include="..\Migrations\20261215000001_InitialCreate.cs" Link="AppCode\Migrations\20261215000001_InitialCreate.cs" />
     <Compile Include="..\Migrations\20261215000002_FinancialPrecisionAndIndexes.cs" Link="AppCode\Migrations\20261215000002_FinancialPrecisionAndIndexes.cs" />
+    <Compile Include="..\Migrations\20261216000003_RestrictCategoryDelete.cs" Link="AppCode\Migrations\20261216000003_RestrictCategoryDelete.cs" />
     <Compile Include="..\Migrations\DBContextModelSnapshot.cs" Link="AppCode\Migrations\DBContextModelSnapshot.cs" />
     <Compile Include="..\Classes\AmountHelper.cs" Link="AppCode\Classes\AmountHelper.cs" />
+    <Compile Include="..\Classes\CategoryLogic.cs" Link="AppCode\Classes\CategoryLogic.cs" />
     <Compile Include="..\Classes\ExpenseEditorLogic.cs" Link="AppCode\Classes\ExpenseEditorLogic.cs" />
+    <Compile Include="..\Classes\ExpenseSummaryLogic.cs" Link="AppCode\Classes\ExpenseSummaryLogic.cs" />
     <Compile Include="..\Classes\SchemaComparer.cs" Link="AppCode\Classes\SchemaComparer.cs" />
     <Compile Include="..\Classes\SqliteBackupManager.cs" Link="AppCode\Classes\SqliteBackupManager.cs" />
   </ItemGroup>

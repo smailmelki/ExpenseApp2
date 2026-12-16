@@ -10,7 +10,7 @@ namespace ExpenseApp.Models;
 public static class DatabaseInitializer
 {
     public const string InitialMigrationId = "20261215000001_InitialCreate";
-    public const string LatestSchemaVersion = "20261215000002_FinancialPrecisionAndIndexes";
+    public const string LatestSchemaVersion = "20261216000003_RestrictCategoryDelete";
     private const string ProductVersion = "10.0.16";
 
     public static void Initialize(string? customDatabasePath = null)
@@ -64,6 +64,8 @@ public static class DatabaseInitializer
                 try
                 {
                     SqliteConnection.ClearAllPools();
+                    if (File.Exists(dbPath + "-wal")) File.Delete(dbPath + "-wal");
+                    if (File.Exists(dbPath + "-shm")) File.Delete(dbPath + "-shm");
                     File.Copy(preMigrationBackup, dbPath, overwrite: true);
                 }
                 catch (Exception restoreEx)

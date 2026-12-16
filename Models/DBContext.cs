@@ -84,7 +84,7 @@ public class DBContext : DbContext
             entity.HasMany(tree => tree.Details)
                   .WithOne()
                   .HasForeignKey(detail => detail.ParentID)
-                  .OnDelete(DeleteBehavior.Cascade);
+                  .OnDelete(DeleteBehavior.Restrict);
 
             entity.Property(e => e.ID)
                   .IsRequired()

@@ -7,20 +7,36 @@
                x:Class="ExpenseApp.ItemsView.AddItemPopup"
                x:TypeArguments="models:DetailItem"
                BackgroundColor="Transparent">
-    <Border BackgroundColor="Gray" x:Name="borderContainer" WidthRequest="270" HeightRequest="270">
+    <Border BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+            Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}"
+            StrokeThickness="1"
+            x:Name="borderContainer"
+            MinimumWidthRequest="290"
+            MaximumWidthRequest="340"
+            VerticalOptions="Center">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="20" />
         </Border.StrokeShape>
-        <VerticalStackLayout Spacing="5" Padding="10">
-            <Picker x:Name="PkrCat" ItemDisplayBinding="{Binding Title}" Title="{x:Static lang:AppResource.lblExpenseType}" TextColor="Black"/>
-            <Entry x:Name="TxtAmount" Placeholder="{x:Static lang:AppResource.lblAmountSpent}" TextColor="Black" PlaceholderColor="White" Keyboard="Numeric"/>
-            <Editor x:Name="TxtNote" Placeholder="{x:Static lang:AppResource.lblNote}" TextColor="Black" PlaceholderColor="White"/>
-            <Label Text="{x:Static lang:AppResource.lblDescription}" FontSize="Body" TextColor="Black"/>
-            <Grid ColumnDefinitions="1.4*,*,*" ColumnSpacing="5" >
-                <Button Grid.Column="1" x:Name="btnCancel" Text="{x:Static lang:AppResource.btnCancel}" WidthRequest="70" MinimumHeightRequest="30" HeightRequest="30" 
-            Padding="0" CornerRadius="40" Clicked="btnCancel_Clicked"/>
-                <Button Grid.Column="2" x:Name="btnAdd" Text="{x:Static lang:AppResource.btnAdd}" WidthRequest="70" MinimumHeightRequest="30" HeightRequest="30" 
-            Padding="0" CornerRadius="40" Clicked="btnAdd_Clicked"/>
+        <VerticalStackLayout Spacing="10" Padding="16">
+            <Picker x:Name="PkrCat" ItemDisplayBinding="{Binding Title}" Title="{x:Static lang:AppResource.lblExpenseType}"
+                    TextColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"/>
+            <Entry x:Name="TxtAmount" Placeholder="{x:Static lang:AppResource.lblAmountSpent}" Keyboard="Numeric"
+                   TextColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"
+                   PlaceholderColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"/>
+            <Editor x:Name="TxtNote" Placeholder="{x:Static lang:AppResource.lblNote}" MaxLength="100" AutoSize="TextChanges"
+                    TextColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"
+                    PlaceholderColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"/>
+            <Label Text="{x:Static lang:AppResource.lblDescription}" FontSize="12" Opacity="0.75"
+                   TextColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"/>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                <Button Grid.Column="1" x:Name="btnCancel" Text="{x:Static lang:AppResource.btnCancel}"
+                        MinimumWidthRequest="80" MinimumHeightRequest="36" HeightRequest="36"
+                        Padding="12,0" CornerRadius="18" BackgroundColor="{StaticResource Gray500}" TextColor="White"
+                        Clicked="btnCancel_Clicked"/>
+                <Button Grid.Column="2" x:Name="btnAdd" Text="{x:Static lang:AppResource.btnAdd}"
+                        MinimumWidthRequest="80" MinimumHeightRequest="36" HeightRequest="36"
+                        Padding="12,0" CornerRadius="18" BackgroundColor="Orange" TextColor="White"
+                        Clicked="btnAdd_Clicked"/>
             </Grid>
         </VerticalStackLayout>
     </Border>

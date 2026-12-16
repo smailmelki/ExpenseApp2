@@ -119,7 +119,7 @@ namespace ExpenseApp.Migrations
                     b.HasOne("ExpenseApp.Models.TreeItem", null)
                         .WithMany("Details")
                         .HasForeignKey("ParentID")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

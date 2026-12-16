@@ -3,6 +3,7 @@ using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Maui.Views;
+using ExpenseApp.Classes;
 using ExpenseApp.Models;
 using ExpenseApp.Resources.languag;
 
@@ -51,25 +52,43 @@ public partial class AddCatPopup : Popup<TreeItem?>
         return Color.FromRgb(red, green, blue);
     }
 
-    private bool SetItem()
+    private bool _isBusy;
+
+    private async Task<bool> SetItemAsync()
     {
-        if (string.IsNullOrEmpty(txtItemTitle.Text))
+        using var db = new DBContext();
+        var validation = CategoryLogic.ValidateTitle(db, txtItemTitle.Text, treeItem.ID);
+        if (!validation.IsValid)
         {
-            Toast.Make(AppResource.msg_error4, ToastDuration.Short, 14).Show();
+            bool isArabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("ar", StringComparison.OrdinalIgnoreCase);
+            string msg = validation.ErrorMessage switch
+            {
+                "too_long" => isArabic ? $"اسم التصنيف يجب ألا يتجاوز {CategoryLogic.MaxTitleLength} حرفاً." : $"Category name must be {CategoryLogic.MaxTitleLength} characters or fewer.",
+                "duplicate" => isArabic ? "يوجد تصنيف بهذا الاسم مسبقاً." : "A category with this name already exists.",
+                _ => AppResource.msg_error4
+            };
+            await Toast.Make(msg, ToastDuration.Short, 14).Show();
             return false;
         }
-        else
-        {
-            treeItem.Title = txtItemTitle.Text;
-            treeItem.color = boxColor.Color.ToHex();
-            return true;
-        }
+
+        treeItem.Title = validation.NormalizedTitle;
+        treeItem.color = boxColor.Color.ToHex();
+        return true;
     }
 
     private async void btnSave_Clicked(object sender, EventArgs e)
     {
-        if (SetItem())
-            await CloseAsync(treeItem);
+        if (_isBusy) return;
+        _isBusy = true;
+        try
+        {
+            if (await SetItemAsync())
+                await CloseAsync(treeItem);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async void btnCancel_Clicked(object sender, EventArgs e)

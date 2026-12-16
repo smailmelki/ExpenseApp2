@@ -1,6 +1,7 @@
 ﻿using ExpenseApp.Classes;
 using ExpenseApp.ItemsView;
 using ExpenseApp.Models;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.ObjectModel;
 using System.Globalization;
 
@@ -9,26 +10,50 @@ namespace ExpenseApp.Pages;
 public partial class StatePage : ContentPage
 {
     public ObservableCollection<TreeItem> Items { get; set; } = new ObservableCollection<TreeItem>();
-    readonly CultureInfo culture = CultureManeger.GetCultureInfo(Tools.MyCultureInfo);
+    private CultureInfo _culture = CultureManeger.GetCultureInfo(Tools.MyCultureInfo);
+    private bool _isBusy;
+    private bool _isInitializingPicker;
 
     public StatePage()
     {
         InitializeComponent();
+        FlowDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _culture = CultureManeger.GetCultureInfo(Tools.MyCultureInfo);
         FillPicker();
-        FillData(Convert.ToInt32(pkrYear.SelectedItem));
-        if (CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
-            FlowDirection = FlowDirection.RightToLeft;
-        else
-            FlowDirection = FlowDirection.LeftToRight;
+        if (pkrYear.SelectedItem != null && int.TryParse(pkrYear.SelectedItem.ToString(), out int selectedYear))
+        {
+            FillData(selectedYear);
+        }
     }
 
     private void FillPicker()
     {
-        pkrYear.ItemsSource = Enumerable.Range(2024, 7).Select(year => year.ToString()).ToList();
-        int index = pkrYear.ItemsSource.IndexOf(DateTime.Now.Date.Year.ToString());
-        if (index == -1)
-            index = 0;
-        pkrYear.SelectedIndex = index;
+        _isInitializingPicker = true;
+        try
+        {
+            string? previousSelection = pkrYear.SelectedItem?.ToString();
+            using var db = new DBContext();
+            var years = ExpenseSummaryLogic.GetAvailableYears(db).Select(y => y.ToString()).ToList();
+            pkrYear.ItemsSource = years;
+
+            string targetYear = previousSelection != null && years.Contains(previousSelection)
+                ? previousSelection
+                : DateTime.Now.Year.ToString();
+
+            int index = years.IndexOf(targetYear);
+            pkrYear.SelectedIndex = index >= 0 ? index : 0;
+        }
+        finally
+        {
+            _isInitializingPicker = false;
+        }
     }
 
     private void FillData(int year)
@@ -38,20 +63,25 @@ public partial class StatePage : ContentPage
         var nextYearStart = yearStart.AddYears(1);
 
         var detailItems = db.DetailItems
+            .AsNoTracking()
             .Where(d => d.Date >= yearStart && d.Date < nextYearStart)
             .ToList();
-        var treeItems = db.TreeItems.ToList();
+        var treeItems = db.TreeItems.AsNoTracking().ToList();
         var categoryDict = treeItems.ToDictionary(t => t.ID, t => t);
+
+        decimal yearTotal = detailItems.Sum(d => d.Amount);
+        lblYear.Text = yearTotal.ToString("C", _culture);
 
         var data = detailItems
             .GroupBy(d => new { d.Date.Year, d.Date.Month })
+            .OrderByDescending(g => g.Key.Month)
             .Select(g => new MonthlySummary
             {
-                MonthName = new DateTime(g.Key.Year, g.Key.Month, 1).ToString("MMMM", culture),
+                MonthName = new DateTime(g.Key.Year, g.Key.Month, 1).ToString("MMMM", _culture),
                 YearName = g.Key.Year.ToString(),
-                TotalAmount = g.Sum(d => d.Amount).ToString("C", culture),
+                TotalAmount = g.Sum(d => d.Amount).ToString("C", _culture),
                 IsExpanded = false,
-                SupDetails = g.Select(d =>
+                SupDetails = g.OrderByDescending(d => d.Date).Select(d =>
                 {
                     categoryDict.TryGetValue(d.ParentID, out var cat);
                     return new catTree
@@ -71,9 +101,9 @@ public partial class StatePage : ContentPage
                         Title = cat?.Title ?? "—",
                         color = cat?.color ?? "#808080",
                         Cost = catSum,
-                        Amount = catSum.ToString("C", culture)
+                        Amount = catSum.ToString("C", _culture)
                     };
-                }).ToList()
+                }).OrderByDescending(c => c.Cost).ToList()
             }).ToList();
 
         CollectionItemView.ItemsSource = data;
@@ -81,28 +111,30 @@ public partial class StatePage : ContentPage
 
     private void pkrYear_SelectedIndexChanged(object sender, EventArgs e)
     {
-        if (pkrYear.SelectedItem == null)
+        if (_isInitializingPicker || pkrYear.SelectedItem == null)
             return;
 
-        int year = Convert.ToInt32(pkrYear.SelectedItem);
-        var yearStart = new DateTime(year, 1, 1);
-        var nextYearStart = yearStart.AddYears(1);
-
-        using var db = new DBContext();
-        decimal yearTotal = db.DetailItems
-            .Where(b => b.Date >= yearStart && b.Date < nextYearStart)
-            .Select(s => s.Amount)
-            .AsEnumerable()
-            .Sum();
-
-        lblYear.Text = yearTotal.ToString("C", culture);
-        FillData(year);
+        if (int.TryParse(pkrYear.SelectedItem.ToString(), out int year))
+        {
+            FillData(year);
+        }
     }
 
     private async void Button_Clicked(object sender, EventArgs e)
     {
-        MonthlySummary item = (MonthlySummary)((Button)sender).BindingContext;
-        await Navigation.PushAsync(new ItemDetailsPage(item));
+        if (_isBusy) return;
+        if ((sender as Button)?.BindingContext is not MonthlySummary item)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            await Navigation.PushAsync(new ItemDetailsPage(item));
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 }
 
