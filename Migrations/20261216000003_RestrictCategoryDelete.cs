@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ExpenseApp.Migrations
 {
-    [DbContext(typeof(DBContext))]
-    [Migration("20261216000003_RestrictCategoryDelete")]
     /// <inheritdoc />
+    [DbContext(typeof(DBContext))]
+    [Migration("20261216000003_RestrictCategoryDelete")]    
     public partial class RestrictCategoryDelete : Migration
     {
         /// <inheritdoc />

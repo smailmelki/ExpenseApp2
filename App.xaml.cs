@@ -1,4 +1,5 @@
-﻿using ExpenseApp.Classes;
+﻿
+using ExpenseApp.Classes;
 using System.Globalization;
 
 namespace ExpenseApp
@@ -9,15 +10,14 @@ namespace ExpenseApp
         {
             InitializeComponent();
 
-            // تعيين اللغة الافتراضية (مثلاً العربية)
-            CultureInfo.CurrentUICulture = CultureManeger.GetCultureInfo(Tools.Long);
-            MainPage = new AppShell();
+            // تعيين اللغة الافتراضية
+            CultureInfo.CurrentUICulture =
+                CultureManeger.GetCultureInfo(Tools.Long);
         }
 
-        //protected override Window CreateWindow(IActivationState? activationState)
-        //{
-        //    return new Window(new NavigationPage(new MainPage()));
-
-        //}
+        protected override Window CreateWindow(IActivationState? activationState)
+        {
+            return new Window(new AppShell());
+        }
     }
 }

@@ -104,8 +104,8 @@ public class DBContext : DbContext
                 new TreeItem { ID = 1, Title = "طعام", color = "#00FFFF" },
                 new TreeItem { ID = 2, Title = "مواصلات", color = "#FFE4C4" },
                 new TreeItem { ID = 3, Title = "صحة", color = "#0000FF" },
-                new TreeItem { ID = 4, Title = "رفاهية", color = "#8A2BE2" },
-                new TreeItem { ID = 5, Title = "فواتير", color = "#A52A2A" }
+                new TreeItem { ID = 4, Title = "فواتير", color = "#8A2BE2" },
+                new TreeItem { ID = 5, Title = "أخرى", color = "#e81414ff" }
             );
         });
     }

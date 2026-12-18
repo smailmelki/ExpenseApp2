@@ -1,5 +1,6 @@
 ﻿using ExpenseApp.Resources.languag;
 using System.Globalization;
+using System.Linq;
 
 namespace ExpenseApp.Classes
 {
@@ -19,14 +20,28 @@ namespace ExpenseApp.Classes
         /// اعادة تحميل الصفحة الرئيسية
         /// </summary>
         /// <param name="languageCode"></param>
-        public static void ChangeLanguage(string languageCode)
-        {
-            var culture = GetCultureInfo(languageCode);
-            Thread.CurrentThread.CurrentCulture = culture;
-            Thread.CurrentThread.CurrentUICulture = culture;
-            // إعادة إنشاء الصفحة الرئيسية لتطبيق التغييرات
-            App.Current.MainPage = new AppShell();
-        }
+        
+public static void ChangeLanguage(string languageCode)
+{
+    var culture = GetCultureInfo(languageCode);
+
+    Thread.CurrentThread.CurrentCulture = culture;
+    Thread.CurrentThread.CurrentUICulture = culture;
+
+    // تحديث ثقافة التطبيق
+    CultureInfo.DefaultThreadCurrentCulture = culture;
+    CultureInfo.DefaultThreadCurrentUICulture = culture;
+
+    // إعادة إنشاء الصفحة الرئيسية لتطبيق التغييرات
+    var app = Application.Current;
+    var window = app?.Windows.FirstOrDefault();
+
+    if (window != null)
+    {
+        window.Page = new AppShell();
+    }
+}
+
 
         public static CultureInfo GetCultureInfo(string culture)
         {

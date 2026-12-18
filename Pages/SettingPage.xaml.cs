@@ -213,8 +213,13 @@ public partial class SettingPage : ContentPage
             if (result.Success)
             {
                 await Toast.Make(AppResource.msg_Restor2).Show();
-                if (Application.Current != null)
-                    Application.Current.MainPage = new AppShell();
+                var app = Application.Current;
+                var window = app?.Windows.FirstOrDefault();
+
+                if (window != null)
+                {
+                    window.Page = new AppShell();
+}
             }
             else
             {
@@ -369,7 +374,7 @@ public partial class SettingPage : ContentPage
                 bool granted = await _notificationService.RequestNotificationPermission();
                 if (!granted)
                 {
-                    await DisplayAlert("Permission Denied", "Notifications are not enabled. Please enable them from settings.", "OK");
+                    await DisplayAlertAsync("Permission Denied", "Notifications are not enabled. Please enable them from settings.", "OK");
                     return;
                 }
             }
@@ -378,7 +383,7 @@ public partial class SettingPage : ContentPage
         }
         catch (Exception)
         {
-            await DisplayAlert("Error", "Failed to show notification. Please try again.", "OK");
+            await DisplayAlertAsync("Error", "Failed to show notification. Please try again.", "OK");
         }
     }
 
@@ -407,7 +412,7 @@ public partial class SettingPage : ContentPage
                 bool granted = await _notificationService.RequestNotificationPermission();
                 if (!granted)
                 {
-                    await DisplayAlert("Permission Denied", "Notifications are not enabled. Please enable them from settings.", "OK");
+                    await DisplayAlertAsync("Permission Denied", "Notifications are not enabled. Please enable them from settings.", "OK");
                     return;
                 }
             }
@@ -416,7 +421,7 @@ public partial class SettingPage : ContentPage
         }
         catch (Exception)
         {
-            await DisplayAlert("Error", "Failed to show notification. Please try again.", "OK");
+            await DisplayAlertAsync("Error", "Failed to show notification. Please try again.", "OK");
         }
     }
 

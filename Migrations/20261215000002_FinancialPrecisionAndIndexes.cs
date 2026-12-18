@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ExpenseApp.Migrations
 {
-    [DbContext(typeof(DBContext))]
-    [Migration("20261215000002_FinancialPrecisionAndIndexes")]
     /// <inheritdoc />
+    [DbContext(typeof(DBContext))]
+    [Migration("20261215000002_FinancialPrecisionAndIndexes")]    
     public partial class FinancialPrecisionAndIndexes : Migration
     {
         /// <inheritdoc />
